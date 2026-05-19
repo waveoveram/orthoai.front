@@ -112,8 +112,23 @@ const editOrder = (order) => {
   displayDialog.value = true;
 };
 
-const getStatusLabel = (s) => ({ 'Pending': 'در انتظار', 'RevisionRequired': 'اصلاحیه' }[s] || 'تایید شده');
-const getStatusSeverity = (s) => ({ 'Pending': 'info', 'RevisionRequired': 'warning', 'Confirmed': 'success' }[s]);
+const getStatusLabel = (s) => ({
+  Pending:          'در انتظار',
+  RevisionRequired: 'اصلاحیه',
+  Rejected:         'رد شده',
+  Confirmed:        'تایید شده',
+  SentToWorkshop:   'ارسال به کارگاه',
+  Draft:            'پیش‌نویس',
+})[s] ?? s ?? '—';
+
+const getStatusSeverity = (s) => ({
+  Pending:          'info',
+  RevisionRequired: 'warning',
+  Confirmed:        'success',
+  SentToWorkshop:   'help',
+  Rejected:         'danger',
+  Draft:            'secondary',
+})[s] ?? 'secondary';
 const toPersianDate = (d) => new Date(d).toLocaleDateString('fa-IR');
 
 onMounted(fetchOrders);

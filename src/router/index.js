@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import LoginRegister from '@/components/LoginRegister.vue' // مسیر فایل خود را چک کنید
 import OrderManagement from '@/components/OrderManagement.vue' // اضافه شد
 import Dashboard from '@/components/Dashboard.vue'
+import Chat from      '@/components/Chat.vue';
 const routes = [
   {
     path: '/',
@@ -27,6 +28,11 @@ const routes = [
   {
     path: '/dashboard',
     component: Dashboard,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/chat',
+    component: Chat,
     meta: { requiresAuth: true },
   },
 ]

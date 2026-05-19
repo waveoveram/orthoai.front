@@ -7,8 +7,8 @@ import { loadConfig } from './services/api'
 // وارد کردن PrimeVue و استایل‌ها
 import PrimeVue from 'primevue/config'
 import Aura from '@primevue/themes/aura'
-// import 'primeicons/primeicons.css'
-import './assets/main.css'
+import 'primeicons/primeicons.css'
+//import './assets/main.css'
 import ToastService from 'primevue/toastservice';
 import ConfirmationService from 'primevue/confirmationservice';
 import Toast from 'primevue/toast';
@@ -21,6 +21,7 @@ import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import Tag from 'primevue/tag';
 import ToggleSwitch from 'primevue/toggleswitch'
+import SelectButton from 'primevue/SelectButton'
 
 // وارد کردن کامپوننت‌ها
 import Button from 'primevue/button'
@@ -29,6 +30,9 @@ import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import Checkbox from 'primevue/checkbox'
 import FileUpload from 'primevue/fileupload'
+import ScrollPanel from 'primevue/scrollpanel'
+import Image from 'primevue/image'
+import Avatar from 'primevue/avatar'
 
 async function initApp() {
   // ۱. ابتدا تنظیمات API لود شود
@@ -43,10 +47,10 @@ async function initApp() {
       preset: Aura,
       options: {
         darkModeSelector: '.none',
-        cssLayer: {
-          name: 'primevue',
-          order: 'tailwind-base, primevue, tailwind-utilities', 
-        },
+        // cssLayer: {
+        //   name: 'primevue',
+        //   order: 'tailwind-base, primevue, tailwind-utilities', 
+        // },
       },
     },
   })
@@ -70,6 +74,10 @@ async function initApp() {
   app.component('Column', Column)
   app.component('Tag', Tag)
   app.component('ToggleSwitch', ToggleSwitch)
+  app.component('ScrollPanel',ScrollPanel)
+  app.component('Image',Image)
+  app.component('Avatar',Avatar)
+  app.component('SelectButton',SelectButton)
   // ۵. در نهایت مونت کردن
   app.mount('#app')
 }

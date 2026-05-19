@@ -51,17 +51,26 @@ provide('notify', showNotify);
   /* متغیرهای رنگی برای تم روشن */
   --bg-main: #f8fafc;
   --text-main: #1e293b;
-  --primary-blue: #2563eb;
+  --primary-blue: #fdfdff;
   --card-bg: #ffffff;
   --border-color: #e2e8f0;
 }
 
 body {
-  font-family: 'Vazirmatn', sans-serif;
+  
   direction: rtl;
   background-color: var(--bg-main);
   color: var(--text-main);
   margin: 0;
+}
+input, button, select, textarea, span, p, div, h1, h2, h3 {
+  font-family: 'Vazirmatn', sans-serif;
+}
+.pi {
+  font-family: 'primeicons' !important;
+}
+.p-toggleswitch .p-toggleswitch-slider:before {
+    font-family: none !important;
 }
 
 #app-root {
