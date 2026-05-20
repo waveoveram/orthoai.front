@@ -121,6 +121,13 @@
                 v-tooltip.top="'گردش کار سفارش'"
                 @click="openTimeline(slotProps.data)"
               />
+              <Button
+                v-if="slotProps.data.status === 'Pending'"
+                icon="pi pi-trash"
+                class="p-button-rounded p-button-text p-button-danger"
+                v-tooltip.top="'حذف سفارش'"
+                @click="confirmDeleteOrder(slotProps.data.id)"
+              />
             </template>
           </Column>
         </DataTable>
@@ -175,6 +182,9 @@
       v-model:visible="isTimelineVisible"
       :order-id="timelineOrderId"
     />
+
+    <ConfirmDialog />
+    <Toast />
   </div>
 </template>
 
@@ -182,9 +192,13 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/services/api'
+import { useConfirm } from 'primevue/useconfirm'
+import { useToast } from 'primevue/usetoast'
 
 import OrderDialog from '@/dialogs/OrderDialog.vue';
 import OrderTimelineDialog from '@/dialogs/OrderTimelineDialog.vue';
+import ConfirmDialog from 'primevue/confirmdialog';
+import Toast from 'primevue/toast';
 
 const isOrderDialogVisible = ref(false);
 const selectedOrderId = ref(null);
@@ -197,6 +211,30 @@ const timelineOrderId = ref(null);
 const openTimeline = (order) => {
   timelineOrderId.value = order.id;
   isTimelineVisible.value = true;
+};
+
+const confirm = useConfirm();
+const toast = useToast();
+
+const confirmDeleteOrder = (orderId) => {
+  confirm.require({
+    message: 'آیا از حذف این سفارش اطمینان دارید؟ این عملیات غیرقابل بازگشت است.',
+    header: 'تایید حذف سفارش',
+    icon: 'pi pi-exclamation-triangle',
+    acceptClass: 'p-button-danger',
+    acceptLabel: 'بله، حذف شود',
+    rejectLabel: 'انصراف',
+    accept: async () => {
+      try {
+        await api.delete(`/order/${orderId}`);
+        toast.add({ severity: 'success', summary: 'حذف موفق', detail: 'سفارش با موفقیت حذف شد', life: 3000 });
+        await fetchOrders();
+      } catch (err) {
+        const msg = err?.response?.data || 'حذف سفارش با خطا مواجه شد';
+        toast.add({ severity: 'error', summary: 'خطا', detail: msg, life: 4000 });
+      }
+    },
+  });
 };
 
 const router = useRouter()
