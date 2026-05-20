@@ -1,13 +1,27 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import LoginRegister from '@/components/LoginRegister.vue' // مسیر فایل خود را چک کنید
-import OrderManagement from '@/components/OrderManagement.vue' // اضافه شد
-import Dashboard from '@/components/Dashboard.vue'
-import Chat from      '@/components/Chat.vue';
+import LoginRegister    from '@/components/LoginRegister.vue'
+import OrderManagement  from '@/components/OrderManagement.vue'
+import Dashboard        from '@/components/Dashboard.vue'
+import WorkshopDashboard from '@/components/WorkshopDashboard.vue'
+import ShipperDashboard  from '@/components/ShipperDashboard.vue'
+import Chat             from '@/components/Chat.vue'
+
+const getUserRole = () => {
+  const token = localStorage.getItem('token')
+  if (!token) return null
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]))
+    return payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role']
+      || payload['role']
+      || null
+  } catch { return null }
+}
+
 const routes = [
   {
     path: '/',
     name: 'Home',
-    redirect: '/auth', // اگر آدرس اصلی خالی بود، به لاگین برود
+    redirect: '/auth',
   },
   {
     path: '/auth',
@@ -23,12 +37,22 @@ const routes = [
     path: '/orders',
     name: 'Orders',
     component: OrderManagement,
-    meta: { requiresAuth: true }, // علامت‌گذاری برای امنیت
+    meta: { requiresAuth: true },
   },
   {
     path: '/dashboard',
     component: Dashboard,
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, roles: ['Admin', 'Expert', 'Customer'] },
+  },
+  {
+    path: '/workshop',
+    component: WorkshopDashboard,
+    meta: { requiresAuth: true, roles: ['Workshop', 'Admin'] },
+  },
+  {
+    path: '/shipper',
+    component: ShipperDashboard,
+    meta: { requiresAuth: true, roles: ['Shipper', 'Admin'] },
   },
   {
     path: '/chat',
@@ -43,14 +67,23 @@ const router = createRouter({
 })
 // گارد امنیتی: اگر کاربر لاگین نبود، به صفحه لاگین هدایت شود
 // روش جدید و استاندارد
-router.beforeEach((to, from) => {
+router.beforeEach((to) => {
   const isAuthenticated = !!localStorage.getItem('token')
 
   if (to.meta.requiresAuth && !isAuthenticated) {
-    // به جای next('/auth') مستقیماً مسیر را ریترن کنید
     return '/auth'
   }
-  // اگر مشکلی نبود، چیزی ریترن نکنید یا true ریترن کنید
+
+  // بررسی نقش کاربر برای مسیرهایی که نقش خاص نیاز دارند
+  if (to.meta.roles) {
+    const role = getUserRole()
+    if (!role || !to.meta.roles.includes(role)) {
+      if (role === 'Workshop') return '/workshop'
+      if (role === 'Shipper')  return '/shipper'
+      return '/dashboard'
+    }
+  }
+
   return true
 })
 

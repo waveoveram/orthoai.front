@@ -212,6 +212,11 @@ const getStatusLabel = (s) => ({
   Rejected:         'رد شده',
   Confirmed:        'تایید شده',
   SentToWorkshop:   'ارسال به کارگاه',
+  InProduction:     'در حال ساخت',
+  UnderReview:      'در انتظار بازبینی',
+  RebuildRequired:  'ساخت مجدد',
+  Delivered:        'در حال ارسال',
+  Shipped:          'ارسال شده',
   Draft:            'پیش‌نویس',
 })[s] ?? s ?? '—'
 
@@ -220,6 +225,11 @@ const getStatusSeverity = (s) => ({
   RevisionRequired: 'warning',
   Confirmed:        'success',
   SentToWorkshop:   'help',
+  InProduction:     'warn',
+  UnderReview:      'contrast',
+  RebuildRequired:  'danger',
+  Delivered:        'warning',
+  Shipped:          'success',
   Rejected:         'danger',
   Draft:            'secondary',
 })[s] ?? 'secondary'

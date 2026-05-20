@@ -89,12 +89,48 @@
       <fieldset class="form-group mt-4">
         <legend><i class="pi pi-images"></i> تصاویر ارزیابی</legend>
 
+        <!-- کارت اطلاعات کارگاه سازنده -->
+        <div v-if="showWorkshopInfo" class="workshop-info-card">
+          <div class="workshop-info-icon">
+            <i class="pi pi-wrench"></i>
+          </div>
+          <div class="workshop-info-body">
+            <span class="workshop-info-label">کارگاه سازنده:</span>
+            <span class="workshop-info-name">
+              {{ workshopInfo.first_name ?? workshopInfo.firstName }}
+              {{ workshopInfo.last_name ?? workshopInfo.lastName }}
+            </span>
+          </div>
+          <div class="workshop-info-divider"></div>
+          <div class="workshop-info-body">
+            <span class="workshop-info-label">تلفن:</span>
+            <a
+              :href="`tel:${workshopInfo.phone_number ?? workshopInfo.phoneNumber}`"
+              class="workshop-info-phone"
+            >
+              {{ workshopInfo.phone_number ?? workshopInfo.phoneNumber }}
+            </a>
+          </div>
+          <div class="workshop-info-status">
+            <Tag
+              :value="currentOrderStatus === 'InProduction' ? 'در حال ساخت' : currentOrderStatus === 'UnderReview' ? 'در بازبینی' : currentOrderStatus === 'RebuildRequired' ? 'ساخت مجدد' : 'تحویل شده'"
+              :severity="currentOrderStatus === 'InProduction' ? 'warn' : currentOrderStatus === 'UnderReview' ? 'info' : currentOrderStatus === 'RebuildRequired' ? 'danger' : 'success'"
+            />
+          </div>
+        </div>
+
         <!-- بنر فقط‌نمایش برای سفارش‌های قفل‌شده -->
         <div v-if="isExpert && isOrderLocked" class="order-locked-banner">
           <i class="pi pi-lock"></i>
           <span>
-            این سفارش
-            <strong>{{ currentOrderStatus === 'Confirmed' ? 'تایید شده' : 'به کارگاه ارسال شده' }}</strong>
+            این سفارش در وضعیت
+            <strong>{{
+              currentOrderStatus === 'Confirmed'     ? 'تایید شده' :
+              currentOrderStatus === 'SentToWorkshop' ? 'ارسال به کارگاه' :
+              currentOrderStatus === 'InProduction'   ? 'در حال ساخت' :
+              currentOrderStatus === 'UnderReview'    ? 'در بازبینی کارشناس' :
+              currentOrderStatus === 'Delivered'      ? 'تحویل داده شده' : currentOrderStatus
+            }}</strong>
             است — امکان تغییر وضعیت تصاویر وجود ندارد.
           </span>
         </div>
@@ -235,8 +271,8 @@
         
         <template v-if="isExpert">
 
-          <!-- ── حالت ۱: در انتظار بررسی (هنوز تایید نشده) ── -->
-          <template v-if="currentOrderStatus !== 'Confirmed' && currentOrderStatus !== 'SentToWorkshop'">
+          <!-- ── حالت ۱: در انتظار بررسی (Pending / RevisionRequired) ── -->
+          <template v-if="!currentOrderStatus || currentOrderStatus === 'Pending' || currentOrderStatus === 'RevisionRequired'">
             <span class="approved-progress">
               <i class="pi pi-images"></i>
               {{ approvedCount }} / 6 تصویر تایید شده
@@ -276,11 +312,11 @@
             />
           </template>
 
-          <!-- ── حالت ۳: ارسال شده به کارگاه — فقط مشاهده ── -->
-          <template v-else-if="currentOrderStatus === 'SentToWorkshop'">
+          <!-- ── حالت ۳: ارسال به کارگاه / در حال ساخت — فقط مشاهده ── -->
+          <template v-else-if="currentOrderStatus === 'SentToWorkshop' || currentOrderStatus === 'InProduction'">
             <span class="sent-workshop-badge">
               <i class="pi pi-send"></i>
-              ارسال شده به کارگاه
+              {{ currentOrderStatus === 'InProduction' ? 'در حال ساخت در کارگاه' : 'ارسال شده به کارگاه' }}
             </span>
             <Button
               type="button"
@@ -289,6 +325,54 @@
               severity="secondary"
               @click="openTechnicalDialog"
             />
+          </template>
+
+          <!-- ── حالت ۴: در بازبینی — تایید تحویل یا ارسال ساخت مجدد ── -->
+          <template v-else-if="currentOrderStatus === 'UnderReview'">
+            <span class="under-review-badge">
+              <i class="pi pi-clock"></i>
+              در انتظار بازبینی کارشناس
+            </span>
+            <Button
+              type="button"
+              label="ارسال جهت ساخت مجدد"
+              icon="pi pi-refresh"
+              severity="warning"
+              :loading="loading"
+              @click="openRebuildDialog"
+            />
+            <Button
+              type="button"
+              label="تایید تحویل نهایی"
+              icon="pi pi-check-double"
+              severity="success"
+              :loading="loading"
+              @click="askApproveDelivery"
+            />
+          </template>
+
+          <!-- ── حالت ۵: ساخت مجدد ارسال شده به کارگاه ── -->
+          <template v-else-if="currentOrderStatus === 'RebuildRequired'">
+            <span class="rebuild-badge">
+              <i class="pi pi-refresh"></i>
+              در صف ساخت مجدد
+            </span>
+          </template>
+
+          <!-- ── حالت ۶: در حال ارسال به مشتری ── -->
+          <template v-else-if="currentOrderStatus === 'Delivered'">
+            <span class="delivered-badge">
+              <i class="pi pi-truck"></i>
+              در حال ارسال به مشتری
+            </span>
+          </template>
+
+          <!-- ── حالت ۷: ارسال شده ── -->
+          <template v-else-if="currentOrderStatus === 'Shipped'">
+            <span class="shipped-badge">
+              <i class="pi pi-check-circle"></i>
+              سفارش ارسال شده است
+            </span>
           </template>
 
         </template>
@@ -316,7 +400,20 @@
     <div v-if="showChat && visible" class="floating-chat-container">
       <div class="chat-card-wrapper shadow-8">
         <div class="chat-mini-header flex justify-content-between p-2 bg-gray-800 border-bottom-1 border-gray-700">
-          <SelectButton v-if="isExpert" v-model="chatSegment" :options="segmentOptions" optionLabel="label" optionValue="value" class="chat-segment-selector" />
+          <div v-if="isExpert" class="chat-segment-wrapper">
+          <SelectButton
+            v-model="chatSegment"
+            :options="segmentOptions"
+            optionLabel="label"
+            optionValue="value"
+            optionDisabled="disabled"
+            class="chat-segment-selector"
+          />
+          <span v-if="!workshopChatAvailable" class="workshop-chat-hint">
+            <i class="pi pi-info-circle"></i>
+            پس از شروع ساخت فعال می‌شود
+          </span>
+        </div>
           <span v-else class="text-xs vazir-font p-2 text-blue-300">گفتگوی مستقیم با کارشناس</span>
           <Button icon="pi pi-times" class="p-button-text p-button-rounded p-button-sm text-white" @click="showChat = false" />
         </div>
@@ -332,6 +429,49 @@
 </Teleport>
   
   
+  </Dialog>
+
+  <!-- دیالوگ تایید عملیات -->
+  <ConfirmDialog />
+
+  <!-- دیالوگ ارسال جهت ساخت مجدد -->
+  <Dialog
+    v-model:visible="rebuildDialogVisible"
+    header="ارسال جهت ساخت مجدد"
+    :modal="true"
+    :closable="!loading"
+    :style="{ width: '480px', maxWidth: '95vw' }"
+    class="rebuild-dialog"
+  >
+    <div class="rebuild-dialog-body">
+      <div class="rebuild-warning">
+        <i class="pi pi-exclamation-triangle"></i>
+        <span>سفارش به همان کارگاه سازنده برگشت داده می‌شود. کارگاه این توضیحات را می‌بیند.</span>
+      </div>
+      <div class="rebuild-field">
+        <label>توضیحات برای کارگاه <span class="required">*</span></label>
+        <Textarea
+          v-model="rebuildNotes"
+          rows="5"
+          class="w-full rebuild-textarea"
+          placeholder="مشکل را شرح دهید تا کارگاه برای ساخت مجدد راهنمایی شود..."
+          :disabled="loading"
+        />
+      </div>
+    </div>
+    <template #footer>
+      <div class="rebuild-footer">
+        <Button label="انصراف" icon="pi pi-times" severity="secondary" text :disabled="loading" @click="rebuildDialogVisible = false" />
+        <Button
+          label="تایید و ارسال به کارگاه"
+          icon="pi pi-refresh"
+          severity="warning"
+          :loading="loading"
+          :disabled="!rebuildNotes.trim()"
+          @click="doRequestRebuild"
+        />
+      </div>
+    </template>
   </Dialog>
 
   <!-- دیالوگ جزئیات فنی کارگاه -->
@@ -373,6 +513,7 @@ const props = defineProps({
 });
 
 const currentOrderStatus = ref(null);
+const workshopInfo = ref(null); // نام و تلفن کارگاه
 const canCustomerEdit = computed(() => {
   // پیش‌نویس / سفارش جدید → همیشه قابل ویرایش
   if (draftOrderId.value) return true;
@@ -395,13 +536,71 @@ const onSentToWorkshop = () => {
   currentOrderStatus.value = 'SentToWorkshop';
   emit('saved'); // داشبورد را وادار می‌کند لیست را رفرش کند
 };
+
+// ── ارسال جهت ساخت مجدد ────────────────────────────────────────────────────
+const rebuildDialogVisible = ref(false);
+const rebuildNotes = ref('');
+
+const openRebuildDialog = () => {
+  rebuildNotes.value = '';
+  rebuildDialogVisible.value = true;
+};
+
+const doRequestRebuild = async () => {
+  if (!rebuildNotes.value.trim()) return;
+  loading.value = true;
+  try {
+    await api.post(`/order/${props.orderId}/request-rebuild`, {
+      rebuildNotes: rebuildNotes.value.trim(),
+    });
+    rebuildDialogVisible.value = false;
+    currentOrderStatus.value = 'RebuildRequired';
+    toast.add({ severity: 'warn', summary: 'ارسال شد', detail: 'سفارش برای ساخت مجدد به کارگاه ارسال شد.', life: 4000 });
+    emit('saved');
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'خطا', detail: err.response?.data || 'عملیات با شکست مواجه شد.', life: 4000 });
+  } finally {
+    loading.value = false;
+  }
+};
+
+// ── تایید تحویل نهایی ──────────────────────────────────────────────────────
+const askApproveDelivery = () => {
+  confirm.require({
+    message: 'آیا از تایید سفارش و ارسال به مشتری اطمینان دارید؟ پس از تایید، وضعیت سفارش به «در حال ارسال» تغییر می‌کند.',
+    header: 'تایید و ارسال به مشتری',
+    icon: 'pi pi-truck',
+    acceptLabel: 'بله، تایید و ارسال',
+    rejectLabel: 'انصراف',
+    acceptClass: 'p-button-success',
+    accept: doApproveDelivery,
+  });
+};
+
+const doApproveDelivery = async () => {
+  loading.value = true;
+  try {
+    await api.post(`/order/${props.orderId}/approve-delivery`);
+    currentOrderStatus.value = 'Delivered';
+    toast.add({ severity: 'success', summary: 'تایید شد', detail: 'سفارش تایید شد و در حال ارسال به مشتری است.', life: 3000 });
+    emit('saved');
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'خطا', detail: err.response?.data || 'عملیات با شکست مواجه شد.', life: 4000 });
+  } finally {
+    loading.value = false;
+  }
+};
 const currentUserId = ref(null);
 
-// گزینه‌ها برای کارشناس (که انتخاب کند با مشتری چت کند یا کارگاه)
-const segmentOptions = [
-  { label: 'مشتری', value: 'Customer_Expert' },
-  { label: 'کارگاه', value: 'Expert_Workshop' }
-];
+// گزینه‌ها برای کارشناس — تب کارگاه فقط وقتی ساخت شروع شده فعال است
+const segmentOptions = computed(() => [
+  { label: 'مشتری', value: 'Customer_Expert', disabled: false },
+  {
+    label: workshopChatAvailable.value ? 'کارگاه' : 'کارگاه 🔒',
+    value: 'Expert_Workshop',
+    disabled: !workshopChatAvailable.value,
+  },
+]);
 
 // استخراج ID کاربر از توکن
 const setUserIdFromToken = () => {
@@ -421,6 +620,16 @@ const currentUserRole = ref('Customer');
 const isExpert = computed(() => {
   return currentUserRole.value === 'Expert' || currentUserRole.value === 'Admin';
 });
+
+// چت کارگاه فقط زمانی در دسترس است که کارگاه ساخت را شروع کرده باشد
+const workshopChatAvailable = computed(() =>
+  ['InProduction', 'UnderReview', 'RebuildRequired', 'Delivered'].includes(currentOrderStatus.value)
+);
+
+// نمایش اطلاعات کارگاه برای کارشناس
+const showWorkshopInfo = computed(() =>
+  isExpert.value && workshopInfo.value && workshopChatAvailable.value
+);
 
 // مشتری فقط در حالت Pending یا RevisionRequired مجاز به ویرایش است
 
@@ -592,9 +801,10 @@ const allImagesApproved = computed(() =>
   Object.values(statusFieldMapping).every(field => form[field] === 'Approved')
 );
 
-// سفارش قفل‌شده: تایید‌شده یا ارسال‌شده به کارگاه → فقط نمایش
+// سفارش قفل‌شده: تایید‌شده یا بالاتر → فقط نمایش
 const isOrderLocked = computed(() =>
-  currentOrderStatus.value === 'Confirmed' || currentOrderStatus.value === 'SentToWorkshop'
+  ['Confirmed', 'SentToWorkshop', 'InProduction', 'UnderReview', 'RebuildRequired', 'Delivered', 'Shipped']
+    .includes(currentOrderStatus.value)
 );
 
 // تعداد عکس‌های تایید شده (برای نمایش progress به کارشناس)
@@ -886,6 +1096,13 @@ const saveOrder = async () => {
 };
 
 
+// اگر وضعیت به حالتی رسید که کارگاه در چت نیست، segment را به مشتری برگردان
+watch(workshopChatAvailable, (available) => {
+  if (!available && chatSegment.value === 'Expert_Workshop') {
+    chatSegment.value = 'Customer_Expert';
+  }
+});
+
 onMounted(() => {
   updateUserRoleFromToken();
   setUserIdFromToken();
@@ -900,8 +1117,9 @@ const loadOrder = async () => {
     // فراخوانی اندپوینت اصلاح‌شده سفارش
     const response = await api.get(`/Order/${props.orderId}`);
     
-    // چون بک‌آند شیء ترکیبی { Order: ..., History: ... } برمی‌گرداند:
+    // چون بک‌آند شیء ترکیبی { Order: ..., History: ..., WorkshopInfo: ... } برمی‌گرداند:
     const orderData = response.data.order || response.data.Order;
+    workshopInfo.value = response.data.workshopInfo || response.data.WorkshopInfo || null;
     
     if (!orderData) {
       throw new Error("اطلاعات سفارش در پاسخ سرور یافت نشد.");
@@ -977,6 +1195,7 @@ watch(() => props.visible, async (newVal) => {
     }
   } else {
     showChat.value = false;
+    workshopInfo.value = null;
     // بسته شدن بدون ثبت نهایی → حذف پیش‌نویس از سرور
     if (draftOrderId.value) {
       await deleteDraft();
@@ -1086,6 +1305,187 @@ watch(() => props.visible, async (newVal) => {
   border-radius: 20px;
   padding: 5px 14px;
   white-space: nowrap;
+}
+
+.under-review-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #92400e;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  border-radius: 20px;
+  padding: 5px 14px;
+  white-space: nowrap;
+}
+
+.delivered-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #1e3a5f;
+  background: #dbeafe;
+  border: 1px solid #93c5fd;
+  border-radius: 20px;
+  padding: 5px 14px;
+  white-space: nowrap;
+}
+
+.rebuild-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #7c2d12;
+  background: #ffedd5;
+  border: 1px solid #fdba74;
+  border-radius: 20px;
+  padding: 5px 14px;
+  white-space: nowrap;
+}
+
+.shipped-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #065f46;
+  background: #d1fae5;
+  border: 1px solid #6ee7b7;
+  border-radius: 20px;
+  padding: 5px 14px;
+  white-space: nowrap;
+}
+
+/* ── دیالوگ ساخت مجدد ── */
+.rebuild-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 0;
+  font-family: 'Vazirmatn', sans-serif;
+  direction: rtl;
+}
+
+.rebuild-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  border-radius: 8px;
+  color: #92400e;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.rebuild-warning i {
+  flex-shrink: 0;
+  font-size: 1rem;
+  color: #d97706;
+  margin-top: 2px;
+}
+
+.rebuild-field label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 8px;
+}
+
+.rebuild-field .required {
+  color: #ef4444;
+  margin-right: 2px;
+}
+
+.rebuild-textarea {
+  font-family: 'Vazirmatn', sans-serif !important;
+  direction: rtl;
+  resize: vertical;
+}
+
+.rebuild-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* ── کارت اطلاعات کارگاه ───────────────────── */
+.workshop-info-card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 10px 16px;
+  margin-bottom: 12px;
+  background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
+  border: 1.5px solid #c4b5fd;
+  border-radius: 10px;
+  direction: rtl;
+}
+
+.workshop-info-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #7c3aed;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+.workshop-info-body {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.workshop-info-label {
+  font-size: 0.78rem;
+  color: #6d28d9;
+  font-weight: 600;
+}
+
+.workshop-info-name {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #1e1b4b;
+}
+
+.workshop-info-phone {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #1e1b4b;
+  text-decoration: none;
+  direction: ltr;
+  letter-spacing: 0.5px;
+  transition: color 0.2s;
+}
+.workshop-info-phone:hover {
+  color: #7c3aed;
+  text-decoration: underline;
+}
+
+.workshop-info-divider {
+  width: 1px;
+  height: 24px;
+  background: #c4b5fd;
+  flex-shrink: 0;
+}
+
+.workshop-info-status {
+  margin-right: auto;
 }
 
 /* ── بنر قفل سفارش ───────────────────────── */
@@ -1290,9 +1690,30 @@ watch(() => props.visible, async (newVal) => {
 }
 
 /* استایل سلکتور سگمنت برای کارشناس */
+.chat-segment-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+
 .chat-segment-selector :deep(.p-button) {
   padding: 4px 10px;
   font-size: 10px;
+}
+
+.chat-segment-selector :deep(.p-button.p-disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.workshop-chat-hint {
+  font-size: 10px;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 2px;
 }
 
 /* دکمه باز کردن در هدر */

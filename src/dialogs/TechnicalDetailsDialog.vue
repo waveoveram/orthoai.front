@@ -22,7 +22,13 @@
           <!-- نشان فقط‌خواندنی -->
           <span v-if="isReadOnly" class="readonly-badge">
             <i class="pi pi-lock"></i>
-            ارسال شده به کارگاه — فقط مشاهده
+            {{
+              orderStatus === 'InProduction'   ? 'در حال ساخت — فقط مشاهده' :
+              orderStatus === 'SentToWorkshop' ? 'ارسال شده به کارگاه — فقط مشاهده' :
+              orderStatus === 'RebuildRequired'? 'ساخت مجدد — فقط مشاهده' :
+              orderStatus === 'Delivered'      ? 'تحویل شده — فقط مشاهده' :
+              'فقط مشاهده'
+            }}
           </span>
         </div>
       </div>
@@ -31,7 +37,13 @@
     <!-- بنر فقط‌خواندنی بالای فرم -->
     <div v-if="isReadOnly" class="readonly-banner">
       <i class="pi pi-info-circle"></i>
-      این سفارش به کارگاه ارسال شده است. امکان ویرایش مشخصات فنی وجود ندارد.
+      {{
+        orderStatus === 'InProduction'    ? 'سفارش در حال ساخت است. امکان ویرایش مشخصات فنی وجود ندارد.' :
+        orderStatus === 'SentToWorkshop'  ? 'سفارش به کارگاه ارسال شده است. امکان ویرایش مشخصات فنی وجود ندارد.' :
+        orderStatus === 'RebuildRequired' ? 'سفارش در صف ساخت مجدد است. امکان ویرایش مشخصات فنی وجود ندارد.' :
+        orderStatus === 'Delivered'       ? 'سفارش تحویل داده شده است. امکان ویرایش مشخصات فنی وجود ندارد.' :
+        'امکان ویرایش مشخصات فنی در وضعیت فعلی وجود ندارد.'
+      }}
     </div>
 
     <form @submit.prevent="save" class="tech-form">
@@ -263,10 +275,11 @@ const sendingToWorkshop   = ref(false);
 const detailsSaved        = ref(false);
 const orderSentToWorkshop = ref(false);
 
-// اگر سفارش قبلاً به کارگاه ارسال شده → فقط‌خواندنی
-const isReadOnly = computed(() =>
-  props.orderStatus === 'SentToWorkshop' || orderSentToWorkshop.value
-);
+// فقط وقتی سفارش «تایید شده» یا «در بازبینی» است کارشناس می‌تواند ویرایش کند
+const isReadOnly = computed(() => {
+  if (orderSentToWorkshop.value) return true;
+  return props.orderStatus !== 'Confirmed' && props.orderStatus !== 'UnderReview';
+});
 
 const initForm = () => ({
   footLength:       null,

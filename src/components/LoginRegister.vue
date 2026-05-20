@@ -118,8 +118,11 @@ const handleSubmit = async () => {
         detail: `خوش آمدید ${response.data.fullName}`,
         life: 3000,
       })
-      router.push('/dashboard')
-      // اینجا می‌توانید از router.push برای هدایت به داشبورد استفاده کنید
+      // هدایت بر اساس نقش کاربر
+      const role = response.data.role
+      if (role === 'Workshop') router.push('/workshop')
+      else if (role === 'Shipper') router.push('/shipper')
+      else router.push('/dashboard')
     } else {
       toast.add({
         severity: 'success',
