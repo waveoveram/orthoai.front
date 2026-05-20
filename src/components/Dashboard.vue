@@ -111,7 +111,15 @@
               <Button
                 icon="pi pi-eye"
                 class="p-button-rounded p-button-text"
+                v-tooltip.top="'مشاهده / ویرایش'"
                 @click="openEditOrder(slotProps.data)"
+              />
+              <Button
+                icon="pi pi-list-check"
+                class="p-button-rounded p-button-text"
+                severity="help"
+                v-tooltip.top="'گردش کار سفارش'"
+                @click="openTimeline(slotProps.data)"
               />
             </template>
           </Column>
@@ -162,6 +170,11 @@
     :order-status="selectedOrderStatus"
     @saved="fetchOrders"
     />
+
+    <OrderTimelineDialog
+      v-model:visible="isTimelineVisible"
+      :order-id="timelineOrderId"
+    />
   </div>
 </template>
 
@@ -171,11 +184,20 @@ import { useRouter } from 'vue-router'
 import api from '@/services/api'
 
 import OrderDialog from '@/dialogs/OrderDialog.vue';
+import OrderTimelineDialog from '@/dialogs/OrderTimelineDialog.vue';
 
 const isOrderDialogVisible = ref(false);
 const selectedOrderId = ref(null);
 const selectedOrderStatus = ref(null);
 const isEditMode = ref(false);
+
+const isTimelineVisible = ref(false);
+const timelineOrderId = ref(null);
+
+const openTimeline = (order) => {
+  timelineOrderId.value = order.id;
+  isTimelineVisible.value = true;
+};
 
 const router = useRouter()
 const orders = ref([])

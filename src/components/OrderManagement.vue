@@ -29,18 +29,24 @@
         </div>
 
         <div class="order-footer">
-          <Button icon="pi pi-pencil" class="p-button-rounded p-button-text" @click="editOrder(order)" />
-          <Button icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger" @click="confirmDelete(order.id)" />
+          <Button icon="pi pi-pencil" class="p-button-rounded p-button-text" v-tooltip.top="'ویرایش'" @click="editOrder(order)" />
+          <Button icon="pi pi-list-check" class="p-button-rounded p-button-text" severity="help" v-tooltip.top="'گردش کار سفارش'" @click="openTimeline(order)" />
+          <Button icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger" v-tooltip.top="'حذف'" @click="confirmDelete(order.id)" />
         </div>
       </div>
     </div>
 
-    <OrderDialog 
+    <OrderDialog
       v-model:visible="displayDialog"
       :is-edit="isEdit"
       :order-id="currentOrderId"
       :form-data="selectedOrderData"
       @saved="fetchOrders"
+    />
+
+    <OrderTimelineDialog
+      v-model:visible="isTimelineVisible"
+      :order-id="timelineOrderId"
     />
   </div>
 </template>
@@ -50,6 +56,7 @@ import { ref, onMounted } from 'vue';
 import api from '@/services/api';
 import { v4 as uuidv4 } from 'uuid';
 import OrderDialog from '@/dialogs/OrderDialog.vue';
+import OrderTimelineDialog from '@/dialogs/OrderTimelineDialog.vue';
 import Tag from 'primevue/tag';
 import { useToast } from 'primevue/usetoast';     // اضافه شد
 import { useConfirm } from 'primevue/useconfirm';
@@ -59,6 +66,14 @@ const displayDialog = ref(false);
 const isEdit = ref(false);
 const currentOrderId = ref(null);
 const selectedOrderData = ref({});
+
+const isTimelineVisible = ref(false);
+const timelineOrderId = ref(null);
+
+const openTimeline = (order) => {
+  timelineOrderId.value = order.id;
+  isTimelineVisible.value = true;
+};
 
 const toast = useToast();
 const confirm = useConfirm();
