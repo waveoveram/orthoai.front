@@ -1,190 +1,261 @@
 <template>
-  <div class="dashboard-container">
-    <div class="dashboard-header">
-      <div class="header-content">
-        <div class="user-info">
-          <Avatar :label="userInitials" class="user-avatar" shape="circle" />
-          <div class="user-details">
-            <span class="user-name">{{ userFullName }}</span>
-            <span class="user-role">{{ userRoleLabel }}</span>
-          </div>
-        </div>
-        <Button label="خروج" icon="pi pi-sign-out" class="logout-btn" @click="logout" />
-      </div>
-    </div>
+  <div class="db-root">
 
-    <div class="dashboard-content">
-      <div class="stats-grid">
-        <div class="stat-card">
-          <i class="pi pi-clock stat-icon pending"></i>
-          <div class="stat-info">
-            <span class="stat-value">{{ pendingOrders }}</span>
-            <span class="stat-label">در انتظار</span>
-          </div>
-        </div>
-        <div class="stat-card">
-          <i class="pi pi-check-circle stat-icon completed"></i>
-          <div class="stat-info">
-            <span class="stat-value">{{ completedOrders }}</span>
-            <span class="stat-label">تکمیل شده</span>
-          </div>
-        </div>
-        <div class="stat-card">
-          <i class="pi pi-shopping-cart stat-icon total"></i>
-          <div class="stat-info">
-            <span class="stat-value">{{ orders.length }}</span>
-            <span class="stat-label">کل سفارشات</span>
-          </div>
-        </div>
+    <!-- ══ Sidebar ══════════════════════════════════════════ -->
+    <aside class="db-sidebar">
+      <div class="db-logo">
+        <div class="db-logo-icon"><i class="pi pi-android"></i></div>
+        <span class="db-logo-text">OrthoAI</span>
       </div>
 
-      <div class="orders-section">
-        <div class="section-header">
-          <h2>سفارشات</h2>
+      <nav class="db-nav">
+        <div class="db-nav-item active">
+          <i class="pi pi-th-large"></i>
+          <span>داشبرد</span>
+        </div>
+        <div class="db-nav-item" @click="openNewOrderDialog" v-if="!isExpert">
+          <i class="pi pi-plus-circle"></i>
+          <span>سفارش جدید</span>
+        </div>
+      </nav>
+
+      <div class="db-sidebar-footer">
+        <div class="db-user-pill">
+          <div class="db-avatar">{{ userInitials }}</div>
+          <div class="db-user-meta">
+            <span class="db-user-name">{{ userFullName }}</span>
+            <span class="db-user-role">{{ userRoleLabel }}</span>
+          </div>
+        </div>
+        <button class="db-logout-btn" @click="logout" v-tooltip.top="'خروج'">
+          <i class="pi pi-sign-out"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ══ Main ════════════════════════════════════════════ -->
+    <main class="db-main">
+
+      <!-- Mobile header (only visible on small screens) -->
+      <header class="db-mobile-header">
+        <div class="db-mobile-brand">
+          <div class="db-logo-icon sm"><i class="pi pi-android"></i></div>
+          <span class="db-logo-text">OrthoAI</span>
+        </div>
+        <div class="db-mobile-header-actions">
+          <div class="db-avatar sm">{{ userInitials }}</div>
+          <button class="db-logout-btn" @click="logout">
+            <i class="pi pi-sign-out"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Desktop top bar -->
+      <header class="db-topbar">
+        <div class="db-page-title">
+          <span class="db-breadcrumb">پنل کاربری</span>
+          <h1>داشبرد سفارشات</h1>
+        </div>
+        <Button
+          v-if="!isExpert"
+          class="db-new-btn"
+          icon="pi pi-plus"
+          label="سفارش جدید"
+          @click="openNewOrderDialog"
+        />
+      </header>
+
+      <!-- Stat cards -->
+      <section class="db-stats">
+        <div class="db-stat-card db-stat-blue">
+          <div class="db-stat-icon"><i class="pi pi-clock"></i></div>
+          <div class="db-stat-body">
+            <span class="db-stat-val">{{ pendingOrders }}</span>
+            <span class="db-stat-lbl">در انتظار بررسی</span>
+          </div>
+          <div class="db-stat-bg-icon"><i class="pi pi-clock"></i></div>
+        </div>
+        <div class="db-stat-card db-stat-violet">
+          <div class="db-stat-icon"><i class="pi pi-spin pi-cog"></i></div>
+          <div class="db-stat-body">
+            <span class="db-stat-val">{{ inProgressOrders }}</span>
+            <span class="db-stat-lbl">در جریان</span>
+          </div>
+          <div class="db-stat-bg-icon"><i class="pi pi-cog"></i></div>
+        </div>
+        <div class="db-stat-card db-stat-green">
+          <div class="db-stat-icon"><i class="pi pi-check-circle"></i></div>
+          <div class="db-stat-body">
+            <span class="db-stat-val">{{ shippedOrders }}</span>
+            <span class="db-stat-lbl">ارسال شده</span>
+          </div>
+          <div class="db-stat-bg-icon"><i class="pi pi-check-circle"></i></div>
+        </div>
+        <div class="db-stat-card db-stat-slate">
+          <div class="db-stat-icon"><i class="pi pi-list"></i></div>
+          <div class="db-stat-body">
+            <span class="db-stat-val">{{ orders.length }}</span>
+            <span class="db-stat-lbl">کل سفارشات</span>
+          </div>
+          <div class="db-stat-bg-icon"><i class="pi pi-list"></i></div>
+        </div>
+      </section>
+
+      <!-- Orders panel -->
+      <section class="db-panel">
+
+        <!-- Panel header -->
+        <div class="db-panel-header">
+          <h2 class="db-panel-title">
+            <i class="pi pi-table"></i>
+            لیست سفارشات
+          </h2>
+
+          <div class="db-panel-controls">
+            <!-- Search -->
+            <div class="db-search">
+              <i class="pi pi-search"></i>
+              <input
+                v-model="searchQuery"
+                type="text"
+                placeholder="جستجو..."
+                class="db-search-input"
+              />
+            </div>
+
+            <!-- Filter chips -->
+            <div class="db-chips">
+              <button
+                class="db-chip"
+                :class="{ 'db-chip-active db-chip-blue': statusFilters.pending }"
+                @click="statusFilters.pending = !statusFilters.pending"
+              >در انتظار</button>
+              <button
+                class="db-chip"
+                :class="{ 'db-chip-active db-chip-green': statusFilters.confirmed }"
+                @click="statusFilters.confirmed = !statusFilters.confirmed"
+              >تایید شده</button>
+              <button
+                class="db-chip"
+                :class="{ 'db-chip-active db-chip-red': statusFilters.rejected }"
+                @click="statusFilters.rejected = !statusFilters.rejected"
+              >رد شده</button>
+            </div>
+          </div>
         </div>
 
-        <div class="dashboard-toolbar">
-          <div class="search-wrapper">
-            <i class="pi pi-search search-icon"></i>
-            <input
-              v-model="searchQuery"
-              type="text"
-              placeholder="جستجوی سفارش (نام، کد، وضعیت)..."
-              class="search-input"
-            />
-          </div>
-
-          <div class="status-filters">
-            <div class="filter-item">
-              <label for="pending-toggle">در انتظار</label>
-              <ToggleSwitch v-model="statusFilters.pending" inputId="pending-toggle" />
-            </div>
-            <div class="filter-item">
-              <label for="confirmed-toggle">تایید شده</label>
-              <ToggleSwitch v-model="statusFilters.confirmed" inputId="confirmed-toggle" />
-            </div>
-            <div class="filter-item">
-              <label for="rejected-toggle">رد شده</label>
-              <ToggleSwitch v-model="statusFilters.rejected" inputId="rejected-toggle" />
-            </div>
-          </div>
-
-          <Button
-            v-if="!isExpert"
-            class="new-order-btn"
-            icon="pi pi-plus"
-            label="سفارش جدید"
-            @click="openNewOrderDialog"
-          />
-        </div>
-
-        <!-- ── دسکتاپ: جدول معمولی ── -->
+        <!-- Desktop table -->
         <DataTable
           :value="filteredOrders"
           :paginator="true"
           :rows="10"
           :rowsPerPageOptions="[5, 10, 20, 50]"
-          class="orders-table desktop-table"
+          class="db-table desktop-table"
           stripedRows
           responsiveLayout="scroll"
+          :pt="{
+            headerRow: { class: 'db-table-head' }
+          }"
         >
           <Column field="shortId" header="کد رهگیری" sortable>
-            <template #body="slotProps">{{ slotProps.data.shortId }}</template>
+            <template #body="{ data }">
+              <span class="db-code-badge">{{ data.shortId }}</span>
+            </template>
           </Column>
           <Column field="patientName" header="نام بیمار" sortable>
-            <template #body="slotProps">{{ slotProps.data.patientName }}</template>
+            <template #body="{ data }">
+              <div class="db-patient-cell">
+                <div class="db-patient-avatar">{{ (data.patientName || '؟')[0] }}</div>
+                <span>{{ data.patientName || '—' }}</span>
+              </div>
+            </template>
           </Column>
           <Column field="status" header="وضعیت" sortable>
-            <template #body="slotProps">
-              <Tag
-                :value="getStatusLabel(slotProps.data.status)"
-                :severity="getStatusSeverity(slotProps.data.status)"
-                class="status-tag"
-              />
+            <template #body="{ data }">
+              <span class="db-status-badge" :class="'db-s-' + data.status">
+                {{ getStatusLabel(data.status) }}
+              </span>
             </template>
           </Column>
           <Column field="createdAt" header="تاریخ ثبت" sortable>
-            <template #body="slotProps">{{ formatDate(slotProps.data.createdAt) }}</template>
+            <template #body="{ data }">
+              <span class="db-date-cell">
+                <i class="pi pi-calendar"></i>
+                {{ formatDate(data.createdAt) }}
+              </span>
+            </template>
           </Column>
-          <Column header="عملیات">
-            <template #body="slotProps">
-              <Button
-                icon="pi pi-eye"
-                class="p-button-rounded p-button-text"
-                v-tooltip.top="'مشاهده / ویرایش'"
-                @click="openEditOrder(slotProps.data)"
-              />
-              <Button
-                icon="pi pi-list-check"
-                class="p-button-rounded p-button-text"
-                severity="help"
-                v-tooltip.top="'گردش کار سفارش'"
-                @click="openTimeline(slotProps.data)"
-              />
-              <Button
-                v-if="slotProps.data.status === 'Pending'"
-                icon="pi pi-trash"
-                class="p-button-rounded p-button-text p-button-danger"
-                v-tooltip.top="'حذف سفارش'"
-                @click="confirmDeleteOrder(slotProps.data.id)"
-              />
+          <Column header="عملیات" style="width:140px">
+            <template #body="{ data }">
+              <div class="db-actions">
+                <button class="db-act-btn db-act-view" v-tooltip.top="'مشاهده'" @click="openEditOrder(data)">
+                  <i class="pi pi-eye"></i>
+                </button>
+                <button class="db-act-btn db-act-timeline" v-tooltip.top="'گردش کار'" @click="openTimeline(data)">
+                  <i class="pi pi-list-check"></i>
+                </button>
+                <button
+                  v-if="data.status === 'Pending'"
+                  class="db-act-btn db-act-delete"
+                  v-tooltip.top="'حذف'"
+                  @click="confirmDeleteOrder(data.id)"
+                >
+                  <i class="pi pi-trash"></i>
+                </button>
+              </div>
             </template>
           </Column>
         </DataTable>
 
-        <!-- ── موبایل: کارت لیست ── -->
-        <div class="mobile-orders">
+        <!-- Mobile cards -->
+        <div class="db-mobile-list">
           <div
             v-for="order in filteredOrders"
             :key="order.id"
-            class="order-card"
-            @click="openEditOrder(order)"
+            class="db-mobile-card"
           >
-            <div class="order-card-body">
-              <div class="order-card-info">
-                <span class="oc-name">{{ order.patientName || '—' }}</span>
-                <span class="oc-code">
-                  <i class="pi pi-hashtag"></i>
-                  {{ order.shortId }}
-                </span>
-                <span class="oc-date">
-                  <i class="pi pi-calendar"></i>
-                  {{ formatDate(order.createdAt) }}
-                </span>
+            <div class="db-mc-top">
+              <div class="db-mc-patient">
+                <div class="db-patient-avatar sm">{{ (order.patientName || '؟')[0] }}</div>
+                <div class="db-mc-meta">
+                  <span class="db-mc-name">{{ order.patientName || '—' }}</span>
+                  <span class="db-mc-code"><i class="pi pi-hashtag"></i> {{ order.shortId }}</span>
+                </div>
               </div>
-              <div class="order-card-side">
-                <Tag
-                  :value="getStatusLabel(order.status)"
-                  :severity="getStatusSeverity(order.status)"
-                  class="status-tag"
-                />
-                <i class="pi pi-chevron-left oc-arrow"></i>
+              <span class="db-status-badge" :class="'db-s-' + order.status">
+                {{ getStatusLabel(order.status) }}
+              </span>
+            </div>
+            <div class="db-mc-bottom">
+              <span class="db-date-cell"><i class="pi pi-calendar"></i> {{ formatDate(order.createdAt) }}</span>
+              <div class="db-actions">
+                <button class="db-act-btn db-act-view" @click="openEditOrder(order)"><i class="pi pi-eye"></i></button>
+                <button class="db-act-btn db-act-timeline" @click="openTimeline(order)"><i class="pi pi-list-check"></i></button>
+                <button v-if="order.status === 'Pending'" class="db-act-btn db-act-delete" @click="confirmDeleteOrder(order.id)"><i class="pi pi-trash"></i></button>
               </div>
             </div>
           </div>
-          <p v-if="filteredOrders.length === 0" class="mobile-empty">
-            سفارشی یافت نشد.
-          </p>
+          <div v-if="filteredOrders.length === 0" class="db-empty">
+            <i class="pi pi-inbox"></i>
+            <span>سفارشی یافت نشد</span>
+          </div>
         </div>
-      </div>
-    </div>
 
+      </section>
+    </main>
+
+    <!-- Dialogs -->
     <OrderDialog
-    v-model:visible="isOrderDialogVisible"
-    :order-id="selectedOrderId"
-    :is-edit="isEditMode"
-    :is-expert="false"
-    :order-status="selectedOrderStatus"
-    @saved="fetchOrders"
+      v-model:visible="isOrderDialogVisible"
+      :order-id="selectedOrderId"
+      :is-edit="isEditMode"
+      :is-expert="isExpert"
+      :order-status="selectedOrderStatus"
+      @saved="fetchOrders"
     />
-
-    <OrderTimelineDialog
-      v-model:visible="isTimelineVisible"
-      :order-id="timelineOrderId"
-    />
-
+    <OrderTimelineDialog v-model:visible="isTimelineVisible" :order-id="timelineOrderId" />
     <ConfirmDialog />
-    <Toast />
+    <Toast position="bottom-left" />
   </div>
 </template>
 
@@ -195,26 +266,26 @@ import api from '@/services/api'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 
-import OrderDialog from '@/dialogs/OrderDialog.vue';
-import OrderTimelineDialog from '@/dialogs/OrderTimelineDialog.vue';
-import ConfirmDialog from 'primevue/confirmdialog';
-import Toast from 'primevue/toast';
+import OrderDialog from '@/dialogs/OrderDialog.vue'
+import OrderTimelineDialog from '@/dialogs/OrderTimelineDialog.vue'
+import ConfirmDialog from 'primevue/confirmdialog'
+import Toast from 'primevue/toast'
 
-const isOrderDialogVisible = ref(false);
-const selectedOrderId = ref(null);
-const selectedOrderStatus = ref(null);
-const isEditMode = ref(false);
+// ── dialog state ──────────────────────────────────────
+const isOrderDialogVisible = ref(false)
+const selectedOrderId = ref(null)
+const selectedOrderStatus = ref(null)
+const isEditMode = ref(false)
+const isTimelineVisible = ref(false)
+const timelineOrderId = ref(null)
 
-const isTimelineVisible = ref(false);
-const timelineOrderId = ref(null);
+const openTimeline = (order) => { timelineOrderId.value = order.id; isTimelineVisible.value = true }
+const openEditOrder = (order) => { selectedOrderId.value = order.id; selectedOrderStatus.value = order.status; isEditMode.value = true; isOrderDialogVisible.value = true }
+const openNewOrderDialog = () => { selectedOrderId.value = null; selectedOrderStatus.value = null; isEditMode.value = false; isOrderDialogVisible.value = true }
 
-const openTimeline = (order) => {
-  timelineOrderId.value = order.id;
-  isTimelineVisible.value = true;
-};
-
-const confirm = useConfirm();
-const toast = useToast();
+// ── delete ────────────────────────────────────────────
+const confirm = useConfirm()
+const toast = useToast()
 
 const confirmDeleteOrder = (orderId) => {
   confirm.require({
@@ -226,528 +297,529 @@ const confirmDeleteOrder = (orderId) => {
     rejectLabel: 'انصراف',
     accept: async () => {
       try {
-        await api.delete(`/order/${orderId}`);
-        toast.add({ severity: 'success', summary: 'حذف موفق', detail: 'سفارش با موفقیت حذف شد', life: 3000 });
-        await fetchOrders();
+        await api.delete(`/order/${orderId}`)
+        toast.add({ severity: 'success', summary: 'حذف موفق', detail: 'سفارش با موفقیت حذف شد', life: 3000 })
+        await fetchOrders()
       } catch (err) {
-        const msg = err?.response?.data || 'حذف سفارش با خطا مواجه شد';
-        toast.add({ severity: 'error', summary: 'خطا', detail: msg, life: 4000 });
+        const msg = err?.response?.data || 'حذف سفارش با خطا مواجه شد'
+        toast.add({ severity: 'error', summary: 'خطا', detail: msg, life: 4000 })
       }
     },
-  });
-};
+  })
+}
 
+// ── data ──────────────────────────────────────────────
 const router = useRouter()
 const orders = ref([])
 const searchQuery = ref('')
 const userFullName = ref('')
 const userRole = ref('')
-const pendingOrders = ref(0)
-const completedOrders = ref(0)
-const showNewDialog = ref(false)
 
-const openNewOrderDialog = () => {
-  selectedOrderId.value = null;
-  selectedOrderStatus.value = null;
-  isEditMode.value = false;
-  isOrderDialogVisible.value = true;
-};
+const statusFilters = ref({ pending: false, confirmed: false, rejected: false })
 
-const openEditOrder = (order) => {
-  selectedOrderId.value = order.id;
-  selectedOrderStatus.value = order.status;
-  isEditMode.value = true;
-  isOrderDialogVisible.value = true;
-};
-
-const statusFilters = ref({
-  pending: false,
-  confirmed: false,
-  rejected: false,
-})
+const pendingOrders   = computed(() => orders.value.filter(o => o.status === 'Pending').length)
+const inProgressOrders = computed(() => orders.value.filter(o => ['SentToWorkshop','InProduction','UnderReview','RebuildRequired','Delivered'].includes(o.status)).length)
+const shippedOrders   = computed(() => orders.value.filter(o => o.status === 'Shipped').length)
 
 const getStatusLabel = (s) => ({
-  Pending:          'در انتظار',
-  RevisionRequired: 'اصلاحیه',
-  Rejected:         'رد شده',
-  Confirmed:        'تایید شده',
-  SentToWorkshop:   'ارسال به کارگاه',
-  InProduction:     'در حال ساخت',
-  UnderReview:      'در انتظار بازبینی',
-  RebuildRequired:  'ساخت مجدد',
-  Delivered:        'در حال ارسال',
-  Shipped:          'ارسال شده',
-  Draft:            'پیش‌نویس',
+  Pending: 'در انتظار', RevisionRequired: 'اصلاحیه', Rejected: 'رد شده',
+  Confirmed: 'تایید شده', SentToWorkshop: 'ارسال به کارگاه', InProduction: 'در حال ساخت',
+  UnderReview: 'در انتظار بازبینی', RebuildRequired: 'ساخت مجدد',
+  Delivered: 'در حال ارسال', Shipped: 'ارسال شده', Draft: 'پیش‌نویس',
 })[s] ?? s ?? '—'
-
-const getStatusSeverity = (s) => ({
-  Pending:          'info',
-  RevisionRequired: 'warning',
-  Confirmed:        'success',
-  SentToWorkshop:   'help',
-  InProduction:     'warn',
-  UnderReview:      'contrast',
-  RebuildRequired:  'danger',
-  Delivered:        'warning',
-  Shipped:          'success',
-  Rejected:         'danger',
-  Draft:            'secondary',
-})[s] ?? 'secondary'
 
 const filteredOrders = computed(() => {
   let result = orders.value
-
-  // فیلتر بر اساس سوییچ‌های وضعیت
-  const activeFilters = []
-  if (statusFilters.value.pending) activeFilters.push('Pending')
-  if (statusFilters.value.confirmed) activeFilters.push('Confirmed')
-  if (statusFilters.value.rejected) activeFilters.push('Rejected')
-
-  if (activeFilters.length > 0) {
-    result = result.filter((o) => activeFilters.includes(o.status))
-  }
-
-  // فیلتر بر اساس جستجو
+  const active = []
+  if (statusFilters.value.pending)   active.push('Pending')
+  if (statusFilters.value.confirmed) active.push('Confirmed')
+  if (statusFilters.value.rejected)  active.push('Rejected')
+  if (active.length) result = result.filter(o => active.includes(o.status))
   if (!searchQuery.value) return result
-
   const q = searchQuery.value.toLowerCase()
-  return result.filter(
-    (o) =>
-      (o.id && o.id.toLowerCase().includes(q)) ||
-      (o.first_name && o.first_name.toLowerCase().includes(q)) ||
-      (o.last_name && o.last_name.toLowerCase().includes(q)) ||
-      (o.patientName && o.patientName.toLowerCase().includes(q)) ||
-      (o.shortId && o.shortId.toLowerCase().includes(q)),
+  return result.filter(o =>
+    (o.id && o.id.toLowerCase().includes(q)) ||
+    (o.patientName && o.patientName.toLowerCase().includes(q)) ||
+    (o.shortId && o.shortId.toLowerCase().includes(q))
   )
 })
 
-const userInitials = computed(() => {
-  const names = userFullName.value.split(' ')
-  return names
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2)
-})
-
-const userRoleLabel = computed(() => {
-  const roleMap = { Admin: 'مدیر', Expert: 'کارشناس', Customer: 'مشتری' }
-  return roleMap[userRole.value] || userRole.value
-})
-
+const userInitials = computed(() =>
+  userFullName.value.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
+)
+const userRoleLabel = computed(() =>
+  ({ Admin: 'مدیر', Expert: 'کارشناس', Customer: 'مشتری' })[userRole.value] || userRole.value
+)
 const isExpert = computed(() => userRole.value === 'Expert')
 
-const formatDate = (dateString) => {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  return new Intl.DateTimeFormat('fa-IR').format(date)
-}
+const formatDate = (d) => d ? new Intl.DateTimeFormat('fa-IR').format(new Date(d)) : ''
 
 const fetchOrders = async () => {
   try {
     const token = localStorage.getItem('token')
-    const response = await api.get('/order', {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-
-    orders.value = response.data.map((o) => ({
+    const res = await api.get('/order', { headers: { Authorization: `Bearer ${token}` } })
+    orders.value = res.data.map(o => ({
       ...o,
       patientName: o.patient_name,
       status: o.current_status,
       createdAt: o.created_at,
       shortId: o.id.slice(-12),
     }))
-
-    pendingOrders.value = orders.value.filter((o) => o.status === 'Pending').length
-    completedOrders.value = orders.value.filter((o) => o.status === 'Completed').length
-  } catch (error) {
-    console.error('خطا در دریافت سفارشات:', error)
+  } catch (e) {
+    console.error('خطا در دریافت سفارشات:', e)
   }
 }
 
-const viewOrder = (order) => {
-  router.push(`/order/${order.id}`)
-}
-
-const openNewDialog = () => {
-  showNewDialog.value = true
-}
-
-const logout = () => {
-  localStorage.removeItem('token')
-  router.push('/login')
-}
+const logout = () => { localStorage.removeItem('token'); router.push('/login') }
 
 onMounted(() => {
   const token = localStorage.getItem('token')
-  if (!token) {
-    router.push('/login')
-    return
-  }
-
+  if (!token) { router.push('/login'); return }
   try {
-    const payload = JSON.parse(atob(token.split('.')[1]))
-    userFullName.value =
-      payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'] || 'کاربر سیستم'
-    userRole.value = payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] || ''
-  } catch (e) {
-    console.error('خطا در خواندن توکن:', e)
-    router.push('/login')
-    return
-  }
-
+    const p = JSON.parse(atob(token.split('.')[1]))
+    userFullName.value = p['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'] || 'کاربر'
+    userRole.value = p['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] || ''
+  } catch { router.push('/login'); return }
   fetchOrders()
 })
 </script>
 
 <style scoped>
-.dashboard-container {
+/* ── Reset / Base ──────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+.db-root {
+  display: flex;
   min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 2rem;
+  background: #f1f5f9;
   font-family: 'Vazirmatn', sans-serif;
   direction: rtl;
 }
 
-.dashboard-header {
-  background: white;
-  border-radius: 16px;
-  padding: 1.5rem;
-  margin-bottom: 2rem;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-}
-
-.header-content {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.user-info {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.user-avatar {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  font-weight: bold;
-}
-
-.user-details {
+/* ══ Sidebar ══════════════════════════════════════════ */
+.db-sidebar {
+  width: 240px;
+  background: #0f172a;
   display: flex;
   flex-direction: column;
+  padding: 0;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
 }
 
-.user-name {
-  font-weight: 600;
-  font-size: 1.1rem;
-  color: #2d3748;
+.db-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 1.6rem 1.4rem 1.2rem;
+  border-bottom: 1px solid #1e293b;
+}
+.db-logo-icon {
+  width: 38px; height: 38px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 1.1rem;
+}
+.db-logo-text {
+  font-size: 1.2rem; font-weight: 800;
+  color: #f8fafc; letter-spacing: 1px;
 }
 
-.user-role {
+.db-nav {
+  flex: 1;
+  padding: 1rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.db-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0.65rem 1rem;
+  border-radius: 10px;
+  color: #94a3b8;
   font-size: 0.9rem;
-  color: #718096;
+  cursor: pointer;
+  transition: all 0.2s;
 }
+.db-nav-item:hover { background: #1e293b; color: #e2e8f0; }
+.db-nav-item.active { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; font-weight: 600; }
+.db-nav-item .pi { font-size: 1rem; }
 
-.logout-btn {
-  background: #ef4444;
-  border: none;
-  padding: 0.75rem 1.5rem;
-  border-radius: 8px;
-  transition: all 0.3s;
-}
-
-.logout-btn:hover {
-  background: #dc2626;
-  transform: translateY(-2px);
-}
-
-.dashboard-content {
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 1.5rem;
-}
-
-.stat-card {
-  background: white;
-  border-radius: 16px;
-  padding: 1.5rem;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  transition: transform 0.3s;
-}
-
-.stat-card:hover {
-  transform: translateY(-4px);
-}
-
-.stat-icon {
-  font-size: 2.5rem;
+.db-sidebar-footer {
   padding: 1rem;
-  border-radius: 12px;
-}
-
-.stat-icon.pending {
-  background: #dbeafe;
-  color: #3b82f6;
-}
-
-.stat-icon.completed {
-  background: #d1fae5;
-  color: #10b981;
-}
-
-.stat-icon.total {
-  background: #fce7f3;
-  color: #ec4899;
-}
-
-.stat-info {
+  border-top: 1px solid #1e293b;
   display: flex;
-  flex-direction: column;
-}
-
-.stat-value {
-  font-size: 2rem;
-  font-weight: bold;
-  color: #2d3748;
-}
-
-.stat-label {
-  font-size: 0.9rem;
-  color: #718096;
-}
-
-.orders-section {
-  background: white;
-  border-radius: 16px;
-  padding: 1.5rem;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-}
-
-.section-header h2 {
-  color: #2d3748;
-  margin-bottom: 1.5rem;
-  font-size: 1.5rem;
-}
-
-.dashboard-toolbar {
-  display: flex;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-  flex-wrap: wrap;
   align-items: center;
+  gap: 8px;
 }
-
-.search-wrapper {
-  position: relative;
+.db-user-pill {
   flex: 1;
-  min-width: 250px;
-}
-
-.search-icon {
-  position: absolute;
-  right: 1rem;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #9ca3af;
-}
-
-.search-input {
-  font-family: 'Vazirmatn', sans-serif;
-  width: 100%;
-  padding: 0.75rem 2.5rem 0.75rem 1rem;
-  border: 2px solid #e5e7eb;
-  border-radius: 8px;
-  font-size: 0.95rem;
-  transition: all 0.3s;
-}
-
-.search-input:focus {
-  outline: none;
-  border-color: #667eea;
-}
-
-.status-filters {
-  display: flex;
-  gap: 1.5rem;
-  align-items: center;
-  padding: 0.5rem 1rem;
-  background: #f9fafb;
-  border-radius: 8px;
-}
-
-.filter-item {
   display: flex;
   align-items: center;
-  gap: 0.6rem; /* فاصله بین متن و سوییچ */
-}
-
-.filter-item label {
-  font-size: 0.9rem;
-  color: #4b5563;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.new-order-btn {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border: none;
-  padding: 0.75rem 1.5rem;
-  border-radius: 8px;
-  transition: all 0.3s;
-  white-space: nowrap;
-}
-
-.new-order-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-}
-
-.orders-table {
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.status-tag {
-  font-weight: 600;
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
-}
-
-/* ── موبایل: کارت لیست ─────────────────── */
-.mobile-orders { display: none; }
-
-.order-card {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 14px;
-  padding: 1rem 1.1rem;
-  cursor: pointer;
-  transition: box-shadow 0.2s, transform 0.2s;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
-}
-
-.order-card:active {
-  transform: scale(0.98);
-  box-shadow: 0 1px 2px rgba(0,0,0,0.08);
-}
-
-.order-card-body {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.order-card-info {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  flex: 1;
+  gap: 10px;
   min-width: 0;
 }
-
-.oc-name {
-  font-weight: 700;
-  font-size: 1rem;
-  color: #1e293b;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.oc-code {
-  font-size: 0.8rem;
-  color: #6366f1;
-  letter-spacing: 0.5px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.oc-date {
-  font-size: 0.78rem;
-  color: #94a3b8;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.order-card-side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
+.db-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #fff; font-weight: 700; font-size: 0.9rem;
+  display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
+.db-user-meta { display: flex; flex-direction: column; min-width: 0; }
+.db-user-name { font-size: 0.82rem; font-weight: 600; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.db-user-role { font-size: 0.72rem; color: #64748b; }
 
-.oc-arrow {
-  color: #cbd5e1;
+.db-logout-btn {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: #1e293b; border: none;
+  color: #ef4444; font-size: 0.9rem;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+.db-logout-btn:hover { background: #ef44441a; }
+
+/* ══ Main ══════════════════════════════════════════════ */
+.db-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.8rem 2rem;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+/* Top bar */
+.db-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.db-breadcrumb { font-size: 0.78rem; color: #94a3b8; display: block; margin-bottom: 2px; }
+.db-topbar h1 { margin: 0; font-size: 1.4rem; font-weight: 800; color: #0f172a; }
+
+.db-new-btn {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6) !important;
+  border: none !important;
+  border-radius: 10px !important;
+  padding: 0.65rem 1.3rem !important;
+  font-family: 'Vazirmatn', sans-serif !important;
+  font-weight: 600 !important;
+  box-shadow: 0 4px 14px rgba(99,102,241,0.35) !important;
+  transition: all 0.2s !important;
+}
+.db-new-btn:hover { transform: translateY(-2px) !important; box-shadow: 0 6px 20px rgba(99,102,241,0.45) !important; }
+
+/* ── Stat cards ───────────────────────────────────── */
+.db-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.2rem;
+}
+.db-stat-card {
+  border-radius: 16px;
+  padding: 1.3rem 1.4rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.12);
+}
+.db-stat-blue   { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+.db-stat-violet { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+.db-stat-green  { background: linear-gradient(135deg, #10b981, #059669); }
+.db-stat-slate  { background: linear-gradient(135deg, #475569, #1e293b); }
+
+.db-stat-icon {
+  width: 48px; height: 48px; border-radius: 14px;
+  background: rgba(255,255,255,0.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem; flex-shrink: 0;
+}
+.db-stat-body { display: flex; flex-direction: column; z-index: 1; }
+.db-stat-val { font-size: 2rem; font-weight: 800; line-height: 1; }
+.db-stat-lbl { font-size: 0.8rem; opacity: 0.85; margin-top: 4px; }
+
+.db-stat-bg-icon {
+  position: absolute;
+  left: -10px; bottom: -12px;
+  font-size: 5rem;
+  opacity: 0.08;
+}
+
+/* ── Orders panel ─────────────────────────────────── */
+.db-panel {
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  overflow: hidden;
+}
+
+.db-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1.2rem 1.5rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+.db-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+.db-panel-title .pi { color: #6366f1; }
+
+.db-panel-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+/* Search */
+.db-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.45rem 0.9rem;
+  transition: border-color 0.2s;
+}
+.db-search:focus-within { border-color: #6366f1; }
+.db-search .pi { color: #94a3b8; font-size: 0.85rem; }
+.db-search-input {
+  border: none; outline: none;
+  background: transparent;
+  font-family: 'Vazirmatn', sans-serif;
+  font-size: 0.88rem;
+  color: #334155;
+  width: 180px;
+}
+.db-search-input::placeholder { color: #cbd5e1; }
+
+/* Filter chips */
+.db-chips { display: flex; gap: 6px; }
+.db-chip {
+  padding: 0.35rem 0.9rem;
+  border-radius: 20px;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  font-family: 'Vazirmatn', sans-serif;
+  font-size: 0.8rem;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.db-chip:hover { border-color: #c7d2fe; background: #eef2ff; color: #4338ca; }
+.db-chip-active { font-weight: 600; }
+.db-chip-blue  { border-color: #3b82f6; background: #eff6ff; color: #1d4ed8; }
+.db-chip-green { border-color: #10b981; background: #ecfdf5; color: #059669; }
+.db-chip-red   { border-color: #ef4444; background: #fef2f2; color: #dc2626; }
+
+/* ── Table ────────────────────────────────────────── */
+.db-table { font-family: 'Vazirmatn', sans-serif; }
+
+:deep(.db-table .p-datatable-thead > tr > th) {
+  background: #f8fafc !important;
+  color: #64748b !important;
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 0.9rem 1.2rem !important;
+  border-bottom: 2px solid #e2e8f0 !important;
+}
+:deep(.db-table .p-datatable-tbody > tr > td) {
+  padding: 0.85rem 1.2rem !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  vertical-align: middle;
+  font-size: 0.9rem;
+  color: #334155;
+}
+:deep(.db-table .p-datatable-tbody > tr:hover > td) {
+  background: #fafbff !important;
+}
+:deep(.db-table .p-paginator) {
+  background: #f8fafc !important;
+  border-top: 1px solid #e2e8f0 !important;
+  font-family: 'Vazirmatn', sans-serif !important;
+  padding: 0.7rem 1.2rem !important;
+}
+
+/* Code badge */
+.db-code-badge {
+  font-family: 'Courier New', monospace;
+  font-size: 0.78rem;
+  background: #f1f5f9;
+  color: #6366f1;
+  padding: 3px 10px;
+  border-radius: 6px;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+
+/* Patient cell */
+.db-patient-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.db-patient-avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #c7d2fe, #a5b4fc);
+  color: #4338ca;
+  font-weight: 700;
+  font-size: 0.85rem;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.db-patient-avatar.sm { width: 28px; height: 28px; font-size: 0.78rem; }
+
+/* Date cell */
+.db-date-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #64748b;
   font-size: 0.85rem;
 }
+.db-date-cell .pi { font-size: 0.75rem; color: #94a3b8; }
 
-.mobile-empty {
-  text-align: center;
+/* Status badges */
+.db-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 3px 12px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+.db-s-Pending          { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+.db-s-RevisionRequired { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+.db-s-Rejected         { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+.db-s-Confirmed        { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
+.db-s-SentToWorkshop   { background: #f5f3ff; color: #7c3aed; border: 1px solid #ddd6fe; }
+.db-s-InProduction     { background: #fff7ed; color: #ea580c; border: 1px solid #fed7aa; }
+.db-s-UnderReview      { background: #ecfeff; color: #0891b2; border: 1px solid #a5f3fc; }
+.db-s-RebuildRequired  { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+.db-s-Delivered        { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+.db-s-Shipped          { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
+.db-s-Draft            { background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
+
+/* Action buttons */
+.db-actions { display: flex; align-items: center; gap: 5px; }
+.db-act-btn {
+  width: 32px; height: 32px; border-radius: 8px;
+  border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.82rem;
+  transition: all 0.18s;
+}
+.db-act-view     { background: #eff6ff; color: #2563eb; }
+.db-act-view:hover { background: #2563eb; color: #fff; }
+.db-act-timeline { background: #f5f3ff; color: #7c3aed; }
+.db-act-timeline:hover { background: #7c3aed; color: #fff; }
+.db-act-delete   { background: #fef2f2; color: #dc2626; }
+.db-act-delete:hover { background: #dc2626; color: #fff; }
+
+/* ── Mobile cards ─────────────────────────────────── */
+.db-mobile-list { display: none; }
+
+.db-mobile-card {
+  border-bottom: 1px solid #f1f5f9;
+  padding: 1rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.db-mobile-card:last-child { border-bottom: none; }
+.db-mc-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.db-mc-patient { display: flex; align-items: center; gap: 10px; }
+.db-mc-meta { display: flex; flex-direction: column; }
+.db-mc-name { font-size: 0.92rem; font-weight: 700; color: #0f172a; }
+.db-mc-code { font-size: 0.75rem; color: #6366f1; display: flex; align-items: center; gap: 3px; }
+.db-mc-bottom { display: flex; justify-content: space-between; align-items: center; }
+
+.db-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 3rem 1rem;
   color: #94a3b8;
-  padding: 2rem 0;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
 }
-/* ────────────────────────────────────────── */
+.db-empty .pi { font-size: 2rem; opacity: 0.4; }
 
-@media (max-width: 768px) {
-  .dashboard-container {
-    padding: 1rem;
-  }
-
-  .dashboard-toolbar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .search-wrapper {
-    width: 100%;
-  }
-
-  .status-filters {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1rem;
-  }
-
-  .filter-item {
-    justify-content: space-between;
-  }
-
-  .new-order-btn {
-    width: 100%;
-  }
-
-  /* نمایش کارت، مخفی کردن جدول */
-  .desktop-table { display: none; }
-  .mobile-orders {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
+/* ── Mobile header ────────────────────────────────── */
+.db-mobile-header {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  background: #0f172a;
+  border-radius: 14px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.2rem;
+}
+.db-mobile-brand { display: flex; align-items: center; gap: 10px; }
+.db-logo-icon.sm {
+  width: 30px; height: 30px; border-radius: 8px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 0.9rem;
+}
+.db-mobile-header-actions { display: flex; align-items: center; gap: 10px; }
+.db-avatar.sm {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #fff; font-size: 0.78rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
 }
 
-:deep(.p-toggleswitch) {
-  font-family: none !important;
+/* ── Responsive ───────────────────────────────────── */
+@media (max-width: 1200px) {
+  .db-stats { grid-template-columns: repeat(2, 1fr); }
 }
 
-:deep(.p-toggleswitch-slider:before) {
-  /* اطمینان از اینکه هندل جابجا نمی‌شود */
-  font-family: none !important;
+@media (max-width: 900px) {
+  .db-sidebar { display: none; }
+  .db-main { padding: 1rem; }
+  .db-stats { grid-template-columns: repeat(2, 1fr); gap: 0.8rem; }
+  .db-stat-val { font-size: 1.5rem; }
+  .db-mobile-header { display: flex; }
+}
+
+@media (max-width: 640px) {
+  .db-stats { grid-template-columns: repeat(2, 1fr); }
+  .desktop-table { display: none !important; }
+  .db-mobile-list { display: block; }
+  .db-panel-header { flex-direction: column; align-items: stretch; }
+  .db-panel-controls { flex-direction: column; align-items: stretch; }
+  .db-search { width: 100%; }
+  .db-search-input { flex: 1; width: auto; }
+  .db-topbar { flex-direction: column; align-items: flex-start; gap: 0.8rem; }
+  .db-new-btn { width: 100% !important; justify-content: center !important; }
 }
 </style>
