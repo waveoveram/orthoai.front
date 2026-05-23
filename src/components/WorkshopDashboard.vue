@@ -115,23 +115,40 @@
             </template>
           </Column>
 
-          <Column header="عملیات" style="width: 100px; text-align: center;">
+          <Column header="عملیات" style="width: 130px; text-align: center;">
             <template #body="{ data }">
-              <Button
-                icon="pi pi-eye"
-                class="view-btn"
-                rounded
-                text
-                @click="openDetails(data)"
-                v-tooltip.top="'مشاهده جزئیات فنی'"
-              />
+              <div style="display:flex;align-items:center;gap:5px;justify-content:center">
+                <Button
+                  icon="pi pi-eye"
+                  class="view-btn"
+                  rounded text
+                  @click="openDetails(data)"
+                  v-tooltip.top="'مشاهده جزئیات فنی'"
+                />
+                <div class="ws-chat-btn-wrap">
+                  <button
+                    class="ws-chat-btn"
+                    :class="{ 'has-unread': getUnread(data.id) > 0 }"
+                    v-tooltip.top="'گفتگو با کارشناس'"
+                    @click="openChat(data)"
+                  >
+                    <i class="pi pi-comments"></i>
+                    <span v-if="getUnread(data.id) > 0" class="ws-unread-badge">{{ getUnread(data.id) }}</span>
+                  </button>
+                </div>
+              </div>
             </template>
           </Column>
         </DataTable>
       </div>
     </main>
 
-    <ConfirmDialog />
+    <ChatDialog
+      v-model:visible="isChatVisible"
+      :order-id="chatOrderId"
+      segment="Expert_Workshop"
+      @update:visible="onChatClose"
+    />
 
     <!-- دیالوگ کد رهگیری پستی -->
     <Dialog
@@ -377,12 +394,11 @@
       </transition>
     </Teleport>
 
-    <Toast />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
 import { useConfirm } from 'primevue/useconfirm';
@@ -393,9 +409,8 @@ import Dialog from 'primevue/dialog';
 import InputText from 'primevue/inputtext';
 import ProgressSpinner from 'primevue/progressspinner';
 import Tag from 'primevue/tag';
-import Toast from 'primevue/toast';
-import ConfirmDialog from 'primevue/confirmdialog';
 import ChatComponent from '@/components/Chat.vue';
+import ChatDialog from '@/dialogs/ChatDialog.vue';
 import api from '@/services/api';
 
 const router  = useRouter();
@@ -415,6 +430,42 @@ const actionLoading       = ref(false);
 const postalDialogVisible = ref(false);
 const postalTrackingCode  = ref('');
 const showChat            = ref(false);
+
+// Chat dialog state
+const isChatVisible = ref(false);
+const chatOrderId   = ref(null);
+const msgCounts     = ref({});
+
+// Unread count helpers
+const STORAGE_KEY = (id) => `chat_seen_ws_${id}`;
+const getUnread = (orderId) => {
+  const total = msgCounts.value[orderId] ?? 0;
+  const seen  = parseInt(localStorage.getItem(STORAGE_KEY(orderId)) || '0', 10);
+  return Math.max(0, total - seen);
+};
+const openChat = (order) => {
+  chatOrderId.value  = order.id;
+  isChatVisible.value = true;
+};
+const onChatClose = (val) => {
+  isChatVisible.value = val;
+  if (!val && chatOrderId.value) {
+    const total = msgCounts.value[chatOrderId.value] ?? 0;
+    localStorage.setItem(STORAGE_KEY(chatOrderId.value), String(total));
+  }
+};
+const fetchMsgCounts = async () => {
+  try {
+    const res = await api.get('/chat/my-counts');
+    const map = {};
+    for (const item of res.data) {
+      map[item.orderId ?? item.order_id] = parseInt(item.count ?? 0, 10);
+    }
+    msgCounts.value = map;
+  } catch {}
+};
+
+let pollTimer = null;
 
 // شناسه و اطلاعات کاربر جاری از توکن
 const currentUserId = computed(() => {
@@ -905,6 +956,12 @@ const logout = () => {
 
 onMounted(() => {
   fetchOrders();
+  fetchMsgCounts();
+  pollTimer = setInterval(fetchMsgCounts, 30_000);
+});
+
+onUnmounted(() => {
+  if (pollTimer) clearInterval(pollTimer);
 });
 </script>
 
@@ -1427,6 +1484,63 @@ onMounted(() => {
   background: #ede9fe !important;
   border-color: #8b5cf6 !important;
   color: #5b21b6 !important;
+}
+
+/* ── Chat button in table actions ── */
+.ws-chat-btn-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ws-chat-btn {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1.5px solid #ddd6fe;
+  background: #f5f3ff;
+  color: #7c3aed;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+.ws-chat-btn:hover {
+  background: #ede9fe;
+  border-color: #8b5cf6;
+  transform: scale(1.05);
+}
+.ws-chat-btn.has-unread {
+  background: linear-gradient(135deg, #7c3aed, #6d28d9);
+  border-color: #7c3aed;
+  color: #fff;
+  animation: chat-pulse 2s infinite;
+}
+
+.ws-unread-badge {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+  border: 1.5px solid #fff;
+  line-height: 1;
+}
+
+@keyframes chat-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.5); }
+  50%       { box-shadow: 0 0 0 6px rgba(124, 58, 237, 0); }
 }
 
 /* Responsive */

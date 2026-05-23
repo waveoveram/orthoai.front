@@ -1,131 +1,150 @@
 <template>
-  <Dialog 
-    :visible="visible" 
+  <Dialog
+    :visible="visible"
     @update:visible="$emit('update:visible', $event)"
-    modal 
-    class="industrial-dialog"
-    :style="{ width: '95vw', maxWidth: '1000px' }"
-    :closable="!loading">
-    
+    modal
+    class="od-dialog"
+    :style="{ width: '96vw', maxWidth: '1020px' }"
+    :closable="!loading"
+  >
+    <!-- ══ Header ══════════════════════════════════════════ -->
     <template #header>
-      <div class="dialog-header-toolbar center-header">
-        <div class="header-main-info">
-          <i class="pi pi-file-edit text-primary"></i>
-          <span class="header-text vazir-font">
-            {{ isExpert ? 'بررسی تخصصی پرونده سفارش' : (isEdit ? (canCustomerEdit ? 'ویرایش پرونده سفارش' : 'مشاهده پرونده سفارش') : 'ثبت سفارش جدید') }}
-          </span>
+      <div class="od-header">
+        <div class="od-header-left">
+          <div class="od-header-icon">
+            <i class="pi pi-file-edit"></i>
+          </div>
+          <div class="od-header-meta">
+            <span class="od-header-title">
+              {{ isExpert
+                ? 'بررسی تخصصی پرونده'
+                : (isEdit ? (canCustomerEdit ? 'ویرایش سفارش' : 'مشاهده پرونده') : 'ثبت سفارش جدید') }}
+            </span>
+            <span class="od-header-sub">سیستم مدیریت کفی طبی OrthoAI</span>
+          </div>
         </div>
-        
-        <div v-if="draftOrderId && !isEdit" class="draft-badge">
-          <i class="pi pi-save"></i>
-          <span>پیش‌نویس — تصاویر همین‌جا ذخیره می‌شوند</span>
-        </div>
-        <div v-else-if="isEdit || orderId || isExpert" class="tracking-code-wrapper">
-          <span class="tracking-label vazir-font">کد رهگیری:</span>
-          <span class="tracking-value-box mono-font">
-            {{ orderId?.toString().slice(-12).toUpperCase() }}
-          </span>
+        <div class="od-header-right">
+          <div v-if="draftOrderId && !isEdit" class="od-draft-chip">
+            <i class="pi pi-save"></i> پیش‌نویس
+          </div>
+          <div v-else-if="isEdit || orderId || isExpert" class="od-code-chip">
+            <span class="od-code-label">کد رهگیری</span>
+            <span class="od-code-value">{{ orderId?.toString().slice(-12).toUpperCase() }}</span>
+          </div>
         </div>
       </div>
     </template>
 
-    <div v-if="cameraMode" class="camera-viewport">
-      <video ref="videoPlayer" autoplay playsinline class="video-feed" @loadedmetadata="onVideoReady"></video>
-      <div class="camera-overlay">
-        <img :src="`/img/${activeOverlay}.png`" class="overlay-guide" />
-        <div class="overlay-badge">{{ getActiveLabel() }}</div>
+    <!-- ══ Camera mode ════════════════════════════════════ -->
+    <div v-if="cameraMode" class="od-camera">
+      <video ref="videoPlayer" autoplay playsinline class="od-video" @loadedmetadata="onVideoReady"></video>
+      <div class="od-camera-overlay">
+        <img :src="`/img/${activeOverlay}.png`" class="od-overlay-img" />
+        <span class="od-overlay-label">{{ getActiveLabel() }}</span>
       </div>
-      <div class="camera-actions">
-        <Button icon="pi pi-times" class="p-button-danger action-btn" @click="stopCamera" />
-        <Button icon="pi pi-camera" class="p-button-success capture-btn" @click="capturePhoto" :disabled="!isVideoReady" />
+      <div class="od-camera-bar">
+        <button type="button" class="od-cam-btn od-cam-cancel" @click="stopCamera">
+          <i class="pi pi-times"></i>
+        </button>
+        <button type="button" class="od-cam-btn od-cam-capture" @click="capturePhoto" :disabled="!isVideoReady">
+          <i class="pi pi-camera"></i>
+        </button>
       </div>
-      <canvas ref="photoCanvas" style="display: none;"></canvas>
+      <canvas ref="photoCanvas" style="display:none"></canvas>
     </div>
 
-    <form v-else @submit.prevent="saveOrder" class="industrial-form">
-      
-      <fieldset class="form-group" :disabled="isExpert || !canCustomerEdit">
-        <legend><i class="pi pi-user"></i> مشخصات اصلی</legend>
-        <div class="field-checkbox mb-4">
-          <Checkbox v-model="form.isForSelf" :binary="true" inputId="isSelf" />
-          <label for="isSelf" class="mr-2 font-bold cursor-pointer">سفارش برای خودم است</label>
-        </div>
-        
-        <div class="data-grid">
-          <template v-if="!form.isForSelf">
-            <div class="field">
-              <label>نام و نام خانوادگی بیمار</label>
-              <InputText v-model="form.patientName" class="w-full industrial-input" />
-            </div>
-            <div class="field">
-              <label>تاریخ تولد (شمسی)</label>
-              <PersianDatePicker 
-                v-model="form.patientBirthDate" 
-                format="YYYY-MM-DD" 
-                display-format="jYYYY/jMM/jDD"
-                inputClass="p-inputtext p-component w-full"
-                placeholder="انتخاب تاریخ"
-                :disabled="isExpert"
-              />
-            </div>
-          </template>
+    <!-- ══ Form ═══════════════════════════════════════════ -->
+    <form v-else @submit.prevent="saveOrder" class="od-form">
 
-          <div class="field">
-            <label>مشخصات فیزیکی (الزامی)</label>
-            <div class="physical-inputs">
-              <div class="p-inputgroup">
-                <span class="p-inputgroup-addon">قد</span>
-                <InputNumber v-model="form.height" :min="30" placeholder="cm" :disabled="isExpert" />
+      <!-- ── Section 1: مشخصات اصلی ─────────────────── -->
+      <div class="od-section">
+        <div class="od-section-head">
+          <div class="od-section-icon blue"><i class="pi pi-user"></i></div>
+          <span class="od-section-title">مشخصات بیمار</span>
+          <div v-if="!isExpert && canCustomerEdit" class="od-section-badge editable">قابل ویرایش</div>
+          <div v-else-if="!canCustomerEdit && !isExpert" class="od-section-badge locked"><i class="pi pi-lock"></i> فقط مشاهده</div>
+        </div>
+
+        <div class="od-section-body" :class="{ 'od-disabled': isExpert || !canCustomerEdit }">
+          <div class="od-self-toggle">
+            <label class="od-toggle-label" for="isSelf">
+              <Checkbox v-model="form.isForSelf" :binary="true" inputId="isSelf" :disabled="isExpert || !canCustomerEdit" />
+              <span>سفارش برای خودم است</span>
+            </label>
+          </div>
+
+          <div class="od-fields-grid">
+            <template v-if="!form.isForSelf">
+              <div class="od-field">
+                <label class="od-label">نام و نام خانوادگی بیمار</label>
+                <InputText v-model="form.patientName" class="od-input" placeholder="نام کامل بیمار" :disabled="isExpert || !canCustomerEdit" />
               </div>
-              <div class="p-inputgroup">
-                <span class="p-inputgroup-addon">وزن</span>
-                <InputNumber v-model="form.weight" :min="2" :minFractionDigits="1" placeholder="kg" :disabled="isExpert" />
+              <div class="od-field">
+                <label class="od-label">تاریخ تولد (شمسی)</label>
+                <PersianDatePicker
+                  v-model="form.patientBirthDate"
+                  format="YYYY-MM-DD"
+                  display-format="jYYYY/jMM/jDD"
+                  inputClass="p-inputtext p-component od-input w-full"
+                  placeholder="انتخاب تاریخ"
+                  :disabled="isExpert || !canCustomerEdit"
+                />
+              </div>
+            </template>
+
+            <div class="od-field">
+              <label class="od-label">مشخصات فیزیکی <span class="od-required">*</span></label>
+              <div class="od-physical-row">
+                <div class="od-measure-box">
+                  <span class="od-measure-unit">قد / cm</span>
+                  <InputNumber v-model="form.height" :min="30" placeholder="—" :disabled="isExpert || !canCustomerEdit" class="od-number" />
+                </div>
+                <div class="od-measure-box">
+                  <span class="od-measure-unit">وزن / kg</span>
+                  <InputNumber v-model="form.weight" :min="2" :minFractionDigits="1" placeholder="—" :disabled="isExpert || !canCustomerEdit" class="od-number" />
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </fieldset>
+      </div>
 
-      <fieldset class="form-group mt-4">
-        <legend><i class="pi pi-images"></i> تصاویر ارزیابی</legend>
+      <!-- ── Section 2: تصاویر ارزیابی ──────────────── -->
+      <div class="od-section">
+        <div class="od-section-head">
+          <div class="od-section-icon violet"><i class="pi pi-images"></i></div>
+          <span class="od-section-title">تصاویر ارزیابی</span>
+          <span v-if="isExpert" class="od-progress-pill">
+            <i class="pi pi-check-circle"></i>
+            {{ approvedCount }} / 6 تصویر تایید شده
+          </span>
+        </div>
 
-        <!-- کارت اطلاعات کارگاه سازنده -->
-        <div v-if="showWorkshopInfo" class="workshop-info-card">
-          <div class="workshop-info-icon">
-            <i class="pi pi-wrench"></i>
-          </div>
-          <div class="workshop-info-body">
-            <span class="workshop-info-label">کارگاه سازنده:</span>
-            <span class="workshop-info-name">
+        <!-- کارت کارگاه -->
+        <div v-if="showWorkshopInfo" class="od-workshop-card">
+          <div class="od-workshop-avatar"><i class="pi pi-wrench"></i></div>
+          <div class="od-workshop-info">
+            <span class="od-workshop-name">
               {{ workshopInfo.first_name ?? workshopInfo.firstName }}
               {{ workshopInfo.last_name ?? workshopInfo.lastName }}
             </span>
-          </div>
-          <div class="workshop-info-divider"></div>
-          <div class="workshop-info-body">
-            <span class="workshop-info-label">تلفن:</span>
-            <a
-              :href="`tel:${workshopInfo.phone_number ?? workshopInfo.phoneNumber}`"
-              class="workshop-info-phone"
-            >
+            <a :href="`tel:${workshopInfo.phone_number ?? workshopInfo.phoneNumber}`" class="od-workshop-phone">
               {{ workshopInfo.phone_number ?? workshopInfo.phoneNumber }}
             </a>
           </div>
-          <div class="workshop-info-status">
-            <Tag
-              :value="currentOrderStatus === 'InProduction' ? 'در حال ساخت' : currentOrderStatus === 'UnderReview' ? 'در بازبینی' : currentOrderStatus === 'RebuildRequired' ? 'ساخت مجدد' : 'تحویل شده'"
-              :severity="currentOrderStatus === 'InProduction' ? 'warn' : currentOrderStatus === 'UnderReview' ? 'info' : currentOrderStatus === 'RebuildRequired' ? 'danger' : 'success'"
-            />
-          </div>
+          <Tag
+            :value="currentOrderStatus === 'InProduction' ? 'در حال ساخت' : currentOrderStatus === 'UnderReview' ? 'در بازبینی' : currentOrderStatus === 'RebuildRequired' ? 'ساخت مجدد' : 'تحویل شده'"
+            :severity="currentOrderStatus === 'InProduction' ? 'warn' : currentOrderStatus === 'UnderReview' ? 'info' : currentOrderStatus === 'RebuildRequired' ? 'danger' : 'success'"
+          />
         </div>
 
-        <!-- بنر فقط‌نمایش برای سفارش‌های قفل‌شده -->
-        <div v-if="isExpert && isOrderLocked" class="order-locked-banner">
+        <!-- بنر قفل -->
+        <div v-if="isExpert && isOrderLocked" class="od-locked-banner">
           <i class="pi pi-lock"></i>
           <span>
-            این سفارش در وضعیت
+            سفارش در وضعیت
             <strong>{{
-              currentOrderStatus === 'Confirmed'     ? 'تایید شده' :
+              currentOrderStatus === 'Confirmed'      ? 'تایید شده' :
               currentOrderStatus === 'SentToWorkshop' ? 'ارسال به کارگاه' :
               currentOrderStatus === 'InProduction'   ? 'در حال ساخت' :
               currentOrderStatus === 'UnderReview'    ? 'در بازبینی کارشناس' :
@@ -135,32 +154,32 @@
           </span>
         </div>
 
-        <div class="photo-grid" :class="{ 'locked-grid': isExpert && isOrderLocked }">
-          <div v-for="slot in photoSlots" :key="slot.key" class="photo-slot">
-            <div class="slot-header">{{ slot.label }}</div>
-            
-            <div v-if="isExpert" class="slot-body-expert">
-              <div class="expert-img-wrapper">
-                <img
-                  :src="getFileUrl(form[slot.key]) || '/img/placeholder.png'"
-                  class="expert-main-img"
-                  :class="{ 'opacity-50': isImageRejected(slot.key) }"
-                />
-                <img v-if="isImageApproved(slot.key)" src="/img/verified.png" class="status-overlay-img pointer-events-none" />
-                <img v-else-if="isImageRejected(slot.key)" src="/img/review.png" class="status-overlay-img pointer-events-none" />
-              </div>
+        <!-- Photo grid -->
+        <div class="od-photo-grid" :class="{ 'od-photo-locked': isExpert && isOrderLocked }">
+          <div v-for="slot in photoSlots" :key="slot.key" class="od-photo-card">
+            <div class="od-photo-head">
+              <span>{{ slot.label }}</span>
+              <span v-if="isImageApproved(slot.key)" class="od-img-status approved"><i class="pi pi-check"></i> تایید</span>
+              <span v-else-if="isImageRejected(slot.key)" class="od-img-status rejected"><i class="pi pi-refresh"></i> مجدد</span>
+            </div>
 
-              <!-- action bar: در حالت قفل فقط دکمه نمایش — در غیر این صورت تایید/رد هم هست -->
-              <div class="expert-action-bar">
-                <button type="button" class="slot-action-btn view-btn-dark" @click="openImageFullscreen(form[slot.key])">
+            <!-- Expert view -->
+            <div v-if="isExpert" class="od-photo-body expert">
+              <div class="od-photo-frame" :class="{ dimmed: isImageRejected(slot.key) }">
+                <img :src="getFileUrl(form[slot.key]) || '/img/placeholder.png'" class="od-photo-img" />
+                <img v-if="isImageApproved(slot.key)" src="/img/verified.png" class="od-status-overlay" />
+                <img v-else-if="isImageRejected(slot.key)" src="/img/review.png" class="od-status-overlay" />
+              </div>
+              <div class="od-expert-bar">
+                <button type="button" class="od-ebar-btn view" @click="openImageFullscreen(form[slot.key])">
                   <i class="pi pi-eye"></i>
                 </button>
-                <div v-if="!isOrderLocked" style="display:flex; gap:4px;">
+                <template v-if="!isOrderLocked">
                   <Button
                     :icon="imageStatusLoading[slot.key] ? 'pi pi-spin pi-spinner' : 'pi pi-check'"
                     :severity="isImageApproved(slot.key) ? 'success' : 'secondary'"
                     :disabled="!!imageStatusLoading[slot.key]"
-                    rounded
+                    rounded size="small"
                     v-tooltip="'تایید عکس'"
                     @click="updateImageStatus(slot.key, 'Approved')"
                   />
@@ -168,313 +187,293 @@
                     :icon="imageStatusLoading[slot.key] ? 'pi pi-spin pi-spinner' : 'pi pi-refresh'"
                     :severity="isImageRejected(slot.key) ? 'danger' : 'secondary'"
                     :disabled="!!imageStatusLoading[slot.key]"
-                    rounded
+                    rounded size="small"
                     v-tooltip="'نیاز به عکس مجدد'"
                     @click="updateImageStatus(slot.key, 'Rejected')"
                   />
-                </div>
+                </template>
               </div>
             </div>
 
-            <div v-else class="slot-body" :class="{ 'cursor-pointer': !isImageApproved(slot.key) }" @click="!isImageApproved(slot.key) && startCamera(slot)">
+            <!-- Customer view -->
+            <div
+              v-else
+              class="od-photo-body customer"
+              :class="{ clickable: !isImageApproved(slot.key) }"
+              @click="!isImageApproved(slot.key) && startCamera(slot)"
+            >
               <template v-if="form[slot.key]">
-                <img :src="getFileUrl(form[slot.key])" class="preview-img" />
-                <img v-if="isImageApproved(slot.key)" src="/img/verified.png" class="status-overlay-img pointer-events-none" />
-                <img v-else-if="isImageRejected(slot.key)" src="/img/review.png" class="status-overlay-img pointer-events-none" />
-                <div class="slot-actions" @click.stop>
-                  <button type="button" class="slot-action-btn view-btn" @click="openImageFullscreen(form[slot.key])">
+                <img :src="getFileUrl(form[slot.key])" class="od-photo-img" />
+                <img v-if="isImageApproved(slot.key)" src="/img/verified.png" class="od-status-overlay" />
+                <img v-else-if="isImageRejected(slot.key)" src="/img/review.png" class="od-status-overlay" />
+                <div class="od-photo-actions" @click.stop>
+                  <button type="button" class="od-pact-btn view" @click="openImageFullscreen(form[slot.key])">
                     <i class="pi pi-eye"></i>
                   </button>
-                  <button v-if="!isImageApproved(slot.key)" type="button" class="slot-action-btn delete-btn" @click="confirmRemoveImage(slot.key)">
+                  <button v-if="!isImageApproved(slot.key)" type="button" class="od-pact-btn del" @click="confirmRemoveImage(slot.key)">
                     <i class="pi pi-trash"></i>
                   </button>
                 </div>
-                <div v-if="isImageApproved(slot.key)" class="approved-lock">
+                <div v-if="isImageApproved(slot.key)" class="od-approved-lock">
                   <i class="pi pi-lock"></i>
                 </div>
               </template>
-              <div v-else class="empty-state text-center py-6 text-gray-500">
-                <i class="pi pi-camera text-2xl mb-2"></i>
-                <span class="block">ثبت عکس</span>
+
+              <div v-else class="od-photo-empty">
+                <i class="pi pi-camera"></i>
+                <span>ثبت عکس</span>
               </div>
             </div>
           </div>
         </div>
-      </fieldset>
+      </div>
 
-      <fieldset class="form-group mt-4">
-        <legend><i class="pi pi-paperclip"></i> مستندات تکمیلی</legend>
-        <div class="media-grid">
-          
-          <div class="media-card">
-            <label>فایل (PDF/Doc)</label>
-            <div class="media-action-row mt-2">
-              <FileUpload v-if="!isExpert" mode="basic" accept=".pdf,.doc,.docx" @select="onFileSelect($event, 'attachmentFile')" chooseLabel="انتخاب" class="hide-native-label" />
-              <div v-if="form.attachmentFile" class="file-quick-actions flex gap-2">
-                <Button icon="pi pi-download" class="p-button-rounded p-button-info" @click="openFile(form.attachmentFile)" v-tooltip="'دانلود فایل'" />
-                <Button v-if="!isExpert" icon="pi pi-trash" class="p-button-rounded p-button-danger p-button-text" @click="form.attachmentFile = null" />
+      <!-- ── Section 3: مستندات تکمیلی ──────────────── -->
+      <div class="od-section">
+        <div class="od-section-head">
+          <div class="od-section-icon teal"><i class="pi pi-paperclip"></i></div>
+          <span class="od-section-title">مستندات تکمیلی</span>
+          <span class="od-section-hint">اختیاری</span>
+        </div>
+
+        <div class="od-media-grid">
+          <!-- فایل -->
+          <div class="od-media-card">
+            <div class="od-media-icon file"><i class="pi pi-file-pdf"></i></div>
+            <div class="od-media-body">
+              <span class="od-media-title">فایل PDF / Doc</span>
+              <div class="od-media-actions">
+                <FileUpload v-if="!isExpert && canCustomerEdit" mode="basic" accept=".pdf,.doc,.docx"
+                  @select="onFileSelect($event, 'attachmentFile')"
+                  chooseLabel="انتخاب فایل"
+                  class="od-file-btn hide-native-label"
+                />
+                <div v-if="form.attachmentFile" class="od-media-btns">
+                  <button type="button" class="od-mact-btn blue" @click="openFile(form.attachmentFile)" v-tooltip="'دانلود'">
+                    <i class="pi pi-download"></i>
+                  </button>
+                  <button v-if="!isExpert && canCustomerEdit" type="button" class="od-mact-btn red" @click="form.attachmentFile = null" v-tooltip="'حذف'">
+                    <i class="pi pi-trash"></i>
+                  </button>
+                </div>
+                <span v-else-if="isExpert" class="od-media-empty">فایلی پیوست نشده</span>
               </div>
-              <span v-else-if="isExpert" class="text-sm text-gray-500">فایلی پیوست نشده</span>
             </div>
           </div>
 
-          <div class="media-card professional-audio-card">
-            <label class="media-label">توضیحات صوتی</label>
-            <div class="audio-action-row mt-2" v-if="!isExpert">
-              <Button 
-                type="button"
-                :icon="isRecordingAudio ? 'pi pi-stop' : 'pi pi-microphone'" 
-                :label="isRecordingAudio ? 'توقف ضبط' : 'ضبط صدا'" 
-                :class="[isRecordingAudio ? 'p-button-danger' : 'p-button-secondary', 'w-full p-button-sm']"
-                @click="toggleAudio"
-              />
+          <!-- صدا -->
+          <div class="od-media-card">
+            <div class="od-media-icon" :class="isRecordingAudio ? 'recording' : 'audio'">
+              <i :class="isRecordingAudio ? 'pi pi-stop-circle' : 'pi pi-microphone'"></i>
             </div>
-            <div v-if="form.attachmentAudio" class="audio-player-row mt-2 flex items-center gap-2">
-              <audio :src="getFileUrl(form.attachmentAudio)" controls class="mini-player w-full"></audio>
-              <Button v-if="!isExpert" icon="pi pi-trash" class="p-button-rounded p-button-danger p-button-text p-button-sm" @click="form.attachmentAudio = null" v-tooltip.top="'حذف فایل صوتی'" />
+            <div class="od-media-body">
+              <span class="od-media-title">توضیحات صوتی</span>
+              <div class="od-media-actions">
+                <button v-if="!isExpert && canCustomerEdit" type="button"
+                  class="od-record-btn"
+                  :class="{ active: isRecordingAudio }"
+                  @click="toggleAudio"
+                >
+                  <i :class="isRecordingAudio ? 'pi pi-stop' : 'pi pi-microphone'"></i>
+                  {{ isRecordingAudio ? 'توقف ضبط' : 'ضبط صدا' }}
+                </button>
+                <div v-if="form.attachmentAudio" class="od-audio-row">
+                  <audio :src="getFileUrl(form.attachmentAudio)" controls class="od-audio-player"></audio>
+                  <button v-if="!isExpert && canCustomerEdit" type="button" class="od-mact-btn red" @click="form.attachmentAudio = null">
+                    <i class="pi pi-trash"></i>
+                  </button>
+                </div>
+                <span v-else-if="isExpert" class="od-media-empty">صدایی پیوست نشده</span>
+              </div>
             </div>
-            <span v-else-if="isExpert" class="text-sm text-gray-500 mt-2 block">صدایی پیوست نشده</span>
           </div>
 
-          <div class="media-card">
-            <label>ویدیوی راه رفتن</label>
-            <div class="media-action-row mt-2">
-              <template v-if="!form.attachmentVideo && !isExpert">
-                <Button type="button" icon="pi pi-video" class="p-button-info w-full" label="ضبط/انتخاب" @click="videoInput.click()" />
-                <input type="file" ref="videoInput" hidden accept="video/*" capture="environment" @change="handleVideoUpload" />
-              </template>
-              <div v-else-if="form.attachmentVideo" class="file-quick-actions flex gap-2">
-                <Button icon="pi pi-play" class="p-button-rounded p-button-info" v-tooltip.top="'نمایش ویدیو'" @click="openFile(form.attachmentVideo)" />
-                <Button v-if="!isExpert" icon="pi pi-trash" class="p-button-rounded p-button-danger p-button-text" v-tooltip.top="'حذف ویدیو'" @click="form.attachmentVideo = null" />
+          <!-- ویدیو -->
+          <div class="od-media-card">
+            <div class="od-media-icon video"><i class="pi pi-video"></i></div>
+            <div class="od-media-body">
+              <span class="od-media-title">ویدیوی راه رفتن</span>
+              <div class="od-media-actions">
+                <template v-if="!form.attachmentVideo && !isExpert && canCustomerEdit">
+                  <button type="button" class="od-record-btn" @click="videoInput.click()">
+                    <i class="pi pi-video"></i> ضبط / انتخاب
+                  </button>
+                  <input type="file" ref="videoInput" hidden accept="video/*" capture="environment" @change="handleVideoUpload" />
+                </template>
+                <div v-else-if="form.attachmentVideo" class="od-media-btns">
+                  <button type="button" class="od-mact-btn blue" @click="openFile(form.attachmentVideo)" v-tooltip="'نمایش ویدیو'">
+                    <i class="pi pi-play"></i>
+                  </button>
+                  <button v-if="!isExpert && canCustomerEdit" type="button" class="od-mact-btn red" @click="form.attachmentVideo = null" v-tooltip="'حذف ویدیو'">
+                    <i class="pi pi-trash"></i>
+                  </button>
+                </div>
+                <span v-else-if="isExpert" class="od-media-empty">ویدیویی پیوست نشده</span>
               </div>
-              <span v-else-if="isExpert" class="text-sm text-gray-500">ویدیویی پیوست نشده</span>
             </div>
           </div>
         </div>
-      </fieldset>
+      </div>
 
-      <fieldset v-if="isExpert" class="form-group mt-4 border border-blue-400 bg-slate-800">
-        <legend class="bg-blue-600"><i class="pi pi-comment"></i> نظریه کارشناسی</legend>
-        <div class="p-2">
-          <label class="block text-sm mb-2 text-gray-300">توضیحات و دلایل درخواست عکس مجدد (برای مشاهده مشتری):</label>
-          <Textarea 
-            v-model="form.expert_notes" 
-            rows="4" 
-            class="w-full bg-slate-900 text-white border-slate-600 focus:border-blue-500" 
-            placeholder="در صورتی که عکسی نیاز به بازبینی دارد، دلیل آن را اینجا ذکر کنید..." 
+      <!-- ── Section 4: نظریه کارشناسی (فقط expert) ── -->
+      <div v-if="isExpert" class="od-section od-expert-section">
+        <div class="od-section-head">
+          <div class="od-section-icon indigo"><i class="pi pi-comment"></i></div>
+          <span class="od-section-title">نظریه کارشناسی</span>
+        </div>
+        <div class="od-section-body">
+          <label class="od-label">توضیحات و دلایل درخواست عکس مجدد (برای مشاهده مشتری):</label>
+          <Textarea
+            v-model="form.expert_notes"
+            rows="4"
+            class="od-textarea"
+            placeholder="در صورتی که عکسی نیاز به بازبینی دارد، دلیل آن را اینجا ذکر کنید..."
           />
         </div>
-      </fieldset>
+      </div>
 
-      <div class="action-footer mt-6 flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
-        <Button label="انصراف" icon="pi pi-times" class="p-button-text p-button-secondary" @click="$emit('update:visible', false)" />
-        
-        <template v-if="isExpert">
+      <!-- ══ Footer ══════════════════════════════════════ -->
+      <div class="od-footer">
+        <button type="button" class="od-btn-cancel" @click="$emit('update:visible', false)">
+          <i class="pi pi-times"></i> انصراف
+        </button>
 
-          <!-- ── حالت ۱: در انتظار بررسی (Pending / RevisionRequired) ── -->
-          <template v-if="!currentOrderStatus || currentOrderStatus === 'Pending' || currentOrderStatus === 'RevisionRequired'">
-            <span class="approved-progress">
-              <i class="pi pi-images"></i>
-              {{ approvedCount }} / 6 تصویر تایید شده
-            </span>
-            <Button
-              type="button"
-              label="ارجاع به بازبینی"
-              icon="pi pi-exclamation-triangle"
-              severity="warning"
-              :loading="loading"
-              @click="submitExpertReview('RevisionRequired')"
-            />
-            <Button
-              type="button"
-              :label="allImagesApproved ? 'تایید نهایی سفارش' : `تایید نهایی (${approvedCount}/6)`"
-              icon="pi pi-check-circle"
-              severity="success"
-              :loading="loading"
-              :disabled="!allImagesApproved"
-              v-tooltip.top="!allImagesApproved ? 'همه ۶ تصویر باید تایید شوند' : ''"
-              @click="submitExpertReview('Confirmed')"
-            />
+        <div class="od-footer-actions">
+
+          <!-- Expert actions -->
+          <template v-if="isExpert">
+
+            <!-- حالت ۱: Pending / RevisionRequired -->
+            <template v-if="!currentOrderStatus || currentOrderStatus === 'Pending' || currentOrderStatus === 'RevisionRequired'">
+              <Button type="button" label="ارجاع به بازبینی" icon="pi pi-exclamation-triangle"
+                severity="warning" :loading="loading" @click="submitExpertReview('RevisionRequired')" />
+              <Button type="button"
+                :label="allImagesApproved ? 'تایید نهایی سفارش' : `تایید نهایی (${approvedCount}/6)`"
+                icon="pi pi-check-circle" severity="success" :loading="loading"
+                :disabled="!allImagesApproved"
+                v-tooltip.top="!allImagesApproved ? 'همه ۶ تصویر باید تایید شوند' : ''"
+                @click="submitExpertReview('Confirmed')"
+              />
+            </template>
+
+            <!-- حالت ۲: Confirmed -->
+            <template v-else-if="currentOrderStatus === 'Confirmed'">
+              <span class="od-status-chip green"><i class="pi pi-check-circle"></i> سفارش تایید شده</span>
+              <Button type="button" label="ثبت مشخصات فنی ساخت" icon="pi pi-wrench" severity="help" @click="openTechnicalDialog" />
+            </template>
+
+            <!-- حالت ۳: SentToWorkshop / InProduction -->
+            <template v-else-if="currentOrderStatus === 'SentToWorkshop' || currentOrderStatus === 'InProduction'">
+              <span class="od-status-chip violet">
+                <i class="pi pi-send"></i>
+                {{ currentOrderStatus === 'InProduction' ? 'در حال ساخت در کارگاه' : 'ارسال شده به کارگاه' }}
+              </span>
+              <Button type="button" label="مشاهده مشخصات فنی" icon="pi pi-eye" severity="secondary" @click="openTechnicalDialog" />
+            </template>
+
+            <!-- حالت ۴: UnderReview -->
+            <template v-else-if="currentOrderStatus === 'UnderReview'">
+              <span class="od-status-chip amber"><i class="pi pi-clock"></i> در انتظار بازبینی</span>
+              <Button type="button" label="ارسال جهت ساخت مجدد" icon="pi pi-refresh" severity="warning" :loading="loading" @click="openRebuildDialog" />
+              <Button type="button" label="تایید تحویل نهایی" icon="pi pi-check-double" severity="success" :loading="loading" @click="askApproveDelivery" />
+            </template>
+
+            <!-- حالت ۵: RebuildRequired -->
+            <template v-else-if="currentOrderStatus === 'RebuildRequired'">
+              <span class="od-status-chip orange"><i class="pi pi-refresh"></i> در صف ساخت مجدد</span>
+            </template>
+
+            <!-- حالت ۶: Delivered -->
+            <template v-else-if="currentOrderStatus === 'Delivered'">
+              <span class="od-status-chip blue"><i class="pi pi-truck"></i> در حال ارسال به مشتری</span>
+            </template>
+
+            <!-- حالت ۷: Shipped -->
+            <template v-else-if="currentOrderStatus === 'Shipped'">
+              <span class="od-status-chip green"><i class="pi pi-check-circle"></i> سفارش ارسال شده است</span>
+            </template>
+
           </template>
 
-          <!-- ── حالت ۲: تایید شده — آماده ثبت مشخصات فنی ── -->
-          <template v-else-if="currentOrderStatus === 'Confirmed'">
-            <span class="confirmed-badge">
-              <i class="pi pi-check-circle"></i>
-              سفارش تایید شده
-            </span>
-            <Button
-              type="button"
-              label="ثبت مشخصات فنی ساخت"
-              icon="pi pi-wrench"
-              severity="help"
-              @click="openTechnicalDialog"
-            />
+          <!-- Customer submit -->
+          <template v-else>
+            <button v-if="canCustomerEdit" type="submit" class="od-btn-submit" :disabled="loading">
+              <i :class="loading ? 'pi pi-spin pi-spinner' : 'pi pi-check-circle'"></i>
+              {{ loading ? 'در حال ثبت...' : 'ثبت نهایی سفارش' }}
+            </button>
           </template>
-
-          <!-- ── حالت ۳: ارسال به کارگاه / در حال ساخت — فقط مشاهده ── -->
-          <template v-else-if="currentOrderStatus === 'SentToWorkshop' || currentOrderStatus === 'InProduction'">
-            <span class="sent-workshop-badge">
-              <i class="pi pi-send"></i>
-              {{ currentOrderStatus === 'InProduction' ? 'در حال ساخت در کارگاه' : 'ارسال شده به کارگاه' }}
-            </span>
-            <Button
-              type="button"
-              label="مشاهده مشخصات فنی"
-              icon="pi pi-eye"
-              severity="secondary"
-              @click="openTechnicalDialog"
-            />
-          </template>
-
-          <!-- ── حالت ۴: در بازبینی — تایید تحویل یا ارسال ساخت مجدد ── -->
-          <template v-else-if="currentOrderStatus === 'UnderReview'">
-            <span class="under-review-badge">
-              <i class="pi pi-clock"></i>
-              در انتظار بازبینی کارشناس
-            </span>
-            <Button
-              type="button"
-              label="ارسال جهت ساخت مجدد"
-              icon="pi pi-refresh"
-              severity="warning"
-              :loading="loading"
-              @click="openRebuildDialog"
-            />
-            <Button
-              type="button"
-              label="تایید تحویل نهایی"
-              icon="pi pi-check-double"
-              severity="success"
-              :loading="loading"
-              @click="askApproveDelivery"
-            />
-          </template>
-
-          <!-- ── حالت ۵: ساخت مجدد ارسال شده به کارگاه ── -->
-          <template v-else-if="currentOrderStatus === 'RebuildRequired'">
-            <span class="rebuild-badge">
-              <i class="pi pi-refresh"></i>
-              در صف ساخت مجدد
-            </span>
-          </template>
-
-          <!-- ── حالت ۶: در حال ارسال به مشتری ── -->
-          <template v-else-if="currentOrderStatus === 'Delivered'">
-            <span class="delivered-badge">
-              <i class="pi pi-truck"></i>
-              در حال ارسال به مشتری
-            </span>
-          </template>
-
-          <!-- ── حالت ۷: ارسال شده ── -->
-          <template v-else-if="currentOrderStatus === 'Shipped'">
-            <span class="shipped-badge">
-              <i class="pi pi-check-circle"></i>
-              سفارش ارسال شده است
-            </span>
-          </template>
-
-        </template>
-        
-        <template v-else>
-          <Button v-if="canCustomerEdit" type="submit" label="ثبت نهایی سفارش" icon="pi pi-check-circle" class="submit-btn bg-slate-900" :loading="loading" />
-        </template>
+        </div>
       </div>
     </form>
-  
-  
-  
-  <div v-if="isEdit || orderId" class="chat-toggle-wrapper mr-2">
-  <Button 
-    icon="pi pi-comments" 
-    rounded 
-    v-tooltip.top="'گفتگوی مستقیم'"
-    @click="showChat = !showChat" 
-    :class="{'p-button-info': !showChat, 'p-button-danger': showChat}"
-  />
-</div>
 
-<Teleport to="body">
-  <transition name="chat-fade">
-    <div v-if="showChat && visible" class="floating-chat-container">
-      <div class="chat-card-wrapper shadow-8">
-        <div class="chat-mini-header flex justify-content-between p-2 bg-gray-800 border-bottom-1 border-gray-700">
-          <div v-if="isExpert" class="chat-segment-wrapper">
-          <SelectButton
-            v-model="chatSegment"
-            :options="segmentOptions"
-            optionLabel="label"
-            optionValue="value"
-            optionDisabled="disabled"
-            class="chat-segment-selector"
-          />
-          <span v-if="!workshopChatAvailable" class="workshop-chat-hint">
-            <i class="pi pi-info-circle"></i>
-            پس از شروع ساخت فعال می‌شود
-          </span>
-        </div>
-          <span v-else class="text-xs vazir-font p-2 text-blue-300">گفتگوی مستقیم با کارشناس</span>
-          <Button icon="pi pi-times" class="p-button-text p-button-rounded p-button-sm text-white" @click="showChat = false" />
-        </div>
-        
-        <ChatComponent 
-          :orderId="orderId" 
-          :currentUserId="currentUserId" 
-          :currentSegment="chatSegment"
-        />
-      </div>
+    <!-- ══ Chat toggle ════════════════════════════════════ -->
+    <div v-if="isEdit || orderId" class="od-chat-fab">
+      <button type="button" class="od-fab-btn" :class="{ active: showChat }" @click="showChat = !showChat" v-tooltip.right="'گفتگوی مستقیم'">
+        <i :class="showChat ? 'pi pi-times' : 'pi pi-comments'"></i>
+      </button>
     </div>
-  </transition>
-</Teleport>
-  
-  
   </Dialog>
 
-  <!-- دیالوگ تایید عملیات -->
-  <ConfirmDialog />
+  <!-- ══ Floating chat ══════════════════════════════════ -->
+  <Teleport to="body">
+    <transition name="od-chat-slide">
+      <div v-if="showChat && visible" class="od-chat-wrap">
+        <div class="od-chat-card">
+          <div class="od-chat-head">
+            <div v-if="isExpert" class="od-chat-segment">
+              <SelectButton
+                v-model="chatSegment"
+                :options="segmentOptions"
+                optionLabel="label"
+                optionValue="value"
+                optionDisabled="disabled"
+                class="od-seg-btn"
+              />
+              <span v-if="!workshopChatAvailable" class="od-seg-hint">
+                <i class="pi pi-info-circle"></i> پس از شروع ساخت فعال می‌شود
+              </span>
+            </div>
+            <span v-else class="od-chat-title">گفتگو با کارشناس</span>
+            <button type="button" class="od-chat-close" @click="showChat = false">
+              <i class="pi pi-times"></i>
+            </button>
+          </div>
+          <ChatComponent :orderId="orderId" :currentUserId="currentUserId" :currentSegment="chatSegment" />
+        </div>
+      </div>
+    </transition>
+  </Teleport>
 
-  <!-- دیالوگ ارسال جهت ساخت مجدد -->
+  <!-- ══ Rebuild dialog ════════════════════════════════ -->
   <Dialog
     v-model:visible="rebuildDialogVisible"
     header="ارسال جهت ساخت مجدد"
-    :modal="true"
-    :closable="!loading"
+    :modal="true" :closable="!loading"
     :style="{ width: '480px', maxWidth: '95vw' }"
-    class="rebuild-dialog"
+    class="od-rebuild-dialog"
   >
-    <div class="rebuild-dialog-body">
-      <div class="rebuild-warning">
+    <div class="od-rb-body">
+      <div class="od-rb-warning">
         <i class="pi pi-exclamation-triangle"></i>
         <span>سفارش به همان کارگاه سازنده برگشت داده می‌شود. کارگاه این توضیحات را می‌بیند.</span>
       </div>
-      <div class="rebuild-field">
-        <label>توضیحات برای کارگاه <span class="required">*</span></label>
-        <Textarea
-          v-model="rebuildNotes"
-          rows="5"
-          class="w-full rebuild-textarea"
+      <div class="od-rb-field">
+        <label>توضیحات برای کارگاه <span style="color:#ef4444">*</span></label>
+        <Textarea v-model="rebuildNotes" rows="5" class="od-textarea"
           placeholder="مشکل را شرح دهید تا کارگاه برای ساخت مجدد راهنمایی شود..."
-          :disabled="loading"
-        />
+          :disabled="loading" />
       </div>
     </div>
     <template #footer>
-      <div class="rebuild-footer">
+      <div style="display:flex;justify-content:flex-end;gap:8px">
         <Button label="انصراف" icon="pi pi-times" severity="secondary" text :disabled="loading" @click="rebuildDialogVisible = false" />
-        <Button
-          label="تایید و ارسال به کارگاه"
-          icon="pi pi-refresh"
-          severity="warning"
-          :loading="loading"
-          :disabled="!rebuildNotes.trim()"
-          @click="doRequestRebuild"
-        />
+        <Button label="تایید و ارسال به کارگاه" icon="pi pi-refresh" severity="warning"
+          :loading="loading" :disabled="!rebuildNotes.trim()" @click="doRequestRebuild" />
       </div>
     </template>
   </Dialog>
 
-  <!-- دیالوگ جزئیات فنی کارگاه -->
+  <!-- ══ Technical details dialog ═══════════════════════ -->
   <TechnicalDetailsDialog
     v-model:visible="isTechDialogVisible"
     :order-id="activeOrderId"
@@ -482,13 +481,11 @@
     @sent-to-workshop="onSentToWorkshop"
   />
 
-  <!-- نمایش‌دهنده تمام‌صفحه عکس -->
+  <!-- ══ Fullscreen viewer ══════════════════════════════ -->
   <Teleport to="body">
-    <div v-if="fullscreenImage" class="fullscreen-viewer" @click="fullscreenImage = null">
-      <button class="fullscreen-close" @click="fullscreenImage = null">
-        <i class="pi pi-times"></i>
-      </button>
-      <img :src="fullscreenImage" class="fullscreen-img" @click.stop />
+    <div v-if="fullscreenImage" class="od-fullscreen" @click="fullscreenImage = null">
+      <button class="od-fs-close" @click="fullscreenImage = null"><i class="pi pi-times"></i></button>
+      <img :src="fullscreenImage" class="od-fs-img" @click.stop />
     </div>
   </Teleport>
 </template>
@@ -608,7 +605,7 @@ const setUserIdFromToken = () => {
   if (token) {
     const payload = JSON.parse(atob(token.split('.')[1]));
     currentUserId.value = payload.nameid || payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'];
-    
+
     // تعیین سگمنت پیش‌فرض
     if (currentUserRole.value === 'Workshop') chatSegment.value = 'Expert_Workshop';
     else chatSegment.value = 'Customer_Expert';
@@ -683,11 +680,11 @@ const updateUserRoleFromToken = () => {
     }).join(''));
 
     const payload = JSON.parse(jsonPayload);
-    
+
     // مطابق با AuthController.cs شما که Role را در توکن می‌گذارد
     // معمولاً کلید آن 'role' یا آدرس استاندارد مایکروسافت است
     const role = payload['role'] || payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
-    
+
     if (role) {
       currentUserRole.value = role;
     }
@@ -768,16 +765,16 @@ watch(() => props.formData, (val) => {
 // ================= توابع کمکی فایل =================
 const getFileUrl = (dbPath) => {
   if (!dbPath) return '';
-  
+
   // ۱. تبدیل تمام بَک‌اسلش‌ها (\) به اسلش استاندارد (/)
   let cleanPath = dbPath.replace(/\\/g, '/');
-  
+
   // ۲. حذف پروتکل‌ها و آدرس دامنه‌های اشتباه هاردکد شده (مانند https://uploads یا دامنه‌های دیگر)
   cleanPath = cleanPath.replace(/^(https?:\/\/[^\/]+)/, '');
-  
+
   // ۳. پاک‌سازی اسلش‌های تکراری و متوالی در ابتدای مسیر
   cleanPath = cleanPath.replace(/^\/+/, '');
-  
+
   // ۴. قرار دادن یک اسلش واحد در ابتدای مسیر برای ارجاع به ریشه هاست جاری فرانت (پورت 5173)
   return '/' + cleanPath;
 };
@@ -901,11 +898,11 @@ const startCamera = async (slot) => {
   activeOverlay.value = slot.overlay;
   cameraMode.value = true;
   isVideoReady.value = false;
-  
+
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ 
-      video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, 
-      audio: false 
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: false
     });
     setTimeout(() => {
         if (videoPlayer.value) {
@@ -936,7 +933,7 @@ const capturePhoto = () => {
   canvas.width = video.videoWidth;
   canvas.height = video.videoHeight;
   ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-  
+
   canvas.toBlob(async (blob) => {
     if (!blob) return;
     try {
@@ -1111,16 +1108,16 @@ onMounted(() => {
 
 const loadOrder = async () => {
   if (!props.orderId) return;
-  
+
   loading.value = true;
   try {
     // فراخوانی اندپوینت اصلاح‌شده سفارش
     const response = await api.get(`/Order/${props.orderId}`);
-    
+
     // چون بک‌آند شیء ترکیبی { Order: ..., History: ..., WorkshopInfo: ... } برمی‌گرداند:
     const orderData = response.data.order || response.data.Order;
     workshopInfo.value = response.data.workshopInfo || response.data.WorkshopInfo || null;
-    
+
     if (!orderData) {
       throw new Error("اطلاعات سفارش در پاسخ سرور یافت نشد.");
     }
@@ -1133,7 +1130,7 @@ const loadOrder = async () => {
     form.weight = orderData.weight ?? null;
     form.diseases = orderData.diseases ?? orderData.Diseases ?? '';
     form.description = orderData.description ?? orderData.Description ?? '';
-    
+
     // ۲. بارگذاری تصاویر ارزیابی از طریق اندپوینت اختصاصی آپلود شما (getFileUrl)
     form.imgFrontView = getFileUrl(orderData.imgFrontView ?? orderData.img_front_view);
     form.imgBackView = getFileUrl(orderData.imgBackView ?? orderData.img_back_view);
@@ -1167,16 +1164,13 @@ const loadOrder = async () => {
     console.log('[OrderDialog] orderData keys:', Object.keys(orderData));
     console.log('[OrderDialog] currentOrderStatus =', currentOrderStatus.value);
 
-    // اگر نیاز به ذخیره تاریخچه اقدامات در یک متغیر لوکال دارید:
-    // const orderHistory = response.data.history || response.data.History || [];
-
   } catch (error) {
     console.error('خطا در متد loadOrder دیالوگ:', error);
-    toast.add({ 
-      severity: 'error', 
-      summary: 'خطا در بارگذاری', 
-      detail: 'موفق به بازخوانی تصاویر و اطلاعات قبلی پرونده نشدیم.', 
-      life: 4000 
+    toast.add({
+      severity: 'error',
+      summary: 'خطا در بارگذاری',
+      detail: 'موفق به بازخوانی تصاویر و اطلاعات قبلی پرونده نشدیم.',
+      life: 4000
     });
   } finally {
     loading.value = false;
@@ -1186,538 +1180,749 @@ const loadOrder = async () => {
 watch(() => props.visible, async (newVal) => {
   if (newVal) {
     if (props.isEdit || props.isExpert || props.orderId) {
-      // ویرایش / کارشناسی → لود اطلاعات از سرور
       loadOrder();
     } else {
-      // سفارش جدید → ریست فرم + ساخت پیش‌نویس روی سرور
       resetForm();
       await createDraft();
     }
   } else {
     showChat.value = false;
     workshopInfo.value = null;
-    // بسته شدن بدون ثبت نهایی → حذف پیش‌نویس از سرور
     if (draftOrderId.value) {
       await deleteDraft();
     }
   }
 });
-
-
-
 </script>
 
 <style scoped>
-.industrial-dialog :deep(.p-dialog-content) { padding: 20px; }
-.center-header { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; gap: 8px; padding: 10px 0; }
-.vazir-font { font-family: 'Vazirmatn', sans-serif !important; }
-.header-text { font-size: 1.1rem; font-weight: 600; color: #1e293b; }
-.tracking-code-wrapper { display: flex; align-items: center; gap: 10px; }
-.draft-badge { display: flex; align-items: center; gap: 6px; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; border-radius: 20px; padding: 4px 14px; font-size: 0.85rem; font-weight: 600; }
-.tracking-label { font-size: 0.9rem; color: #64748b; }
-.tracking-value-box { background: #f1f5f9; color: #1e293b; font-weight: bold; padding: 4px 8px; border-radius: 4px; letter-spacing: 1px; }
-.form-group { border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; background: #ffffff; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
-.form-group legend { background: #1e293b; color: #ffffff; padding: 6px 16px; border-radius: 6px; font-size: 0.95rem; font-weight: bold; display: flex; align-items: center; gap: 8px; }
-.data-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.physical-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
-.physical-inputs .p-inputgroup { width: 100%; min-width: 0; }
-.physical-inputs :deep(.p-inputnumber) { width: 100%; }
-.physical-inputs :deep(.p-inputnumber-input) { width: 100%; min-width: 0; }
-.industrial-input { width: 100%; border: 1px solid #94a3b8 !important; border-radius: 4px; }
-.photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
-@media (max-width: 768px) { .photo-grid { grid-template-columns: repeat(2, 1fr); } .data-grid { grid-template-columns: 1fr; } }
-.photo-slot { border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #f1f5f9; position: relative; }
-.slot-header { background: #e2e8f0; text-align: center; padding: 8px; font-weight: bold; font-size: 0.85rem; color: #334155; border-bottom: 1px solid #cbd5e1; }
-.slot-body { height: 180px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
-.preview-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-.media-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; width: 100%; }
-.media-card { min-width: 0; overflow: hidden; display: flex; flex-direction: column; gap: 8px; padding: 15px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; }
-.media-card label { font-weight: bold; font-size: 0.85rem; color: #334155; }
-.camera-viewport { position: relative; width: 100%; height: 60vh; background: #000; border-radius: 8px; overflow: hidden; }
-.video-feed { width: 100%; height: 100%; object-fit: cover; }
-.camera-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
-.overlay-guide { max-width: 80%; max-height: 80%; opacity: 0.6; }
-.overlay-badge { background: rgba(0,0,0,0.6); color: white; padding: 8px 16px; border-radius: 20px; margin-top: 20px; font-weight: bold; }
-.camera-actions { position: absolute; bottom: 20px; left: 0; right: 0; display: flex; justify-content: center; gap: 20px; }
-.action-btn { width: 50px; height: 50px; border-radius: 50% !important; }
-.capture-btn { width: 70px; height: 70px; border-radius: 50% !important; }
-:deep(.hide-native-label .p-fileupload-basic-contents span:last-child) { display: none !important; }
+/* ══ Base ═══════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; }
 
-/* ───── کادر کارشناس ───── */
-.slot-body-expert {
-  height: 230px;
-  display: flex;
-  flex-direction: column;
-  background: #1e293b;
+:deep(.od-dialog .p-dialog-header) {
+  background: #0f172a !important;
+  padding: 0 !important;
+  border-radius: 16px 16px 0 0 !important;
 }
-
-.expert-img-wrapper {
-  flex: 1;
-  position: relative;
-  overflow: hidden;
-  min-height: 0;
+:deep(.od-dialog .p-dialog-content) {
+  padding: 0 !important;
+  background: #f1f5f9 !important;
+  overflow-y: auto !important;
+  max-height: 85dvh !important;
 }
-
-.expert-main-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.approved-progress {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #475569;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  border-radius: 20px;
-  padding: 5px 14px;
-  white-space: nowrap;
-}
-
-.confirmed-badge {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #065f46;
-  background: #d1fae5;
-  border: 1px solid #6ee7b7;
-  border-radius: 20px;
-  padding: 5px 14px;
-  white-space: nowrap;
-}
-
-.sent-workshop-badge {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #5b21b6;
-  background: #ede9fe;
-  border: 1px solid #c4b5fd;
-  border-radius: 20px;
-  padding: 5px 14px;
-  white-space: nowrap;
-}
-
-.under-review-badge {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #92400e;
-  background: #fef3c7;
-  border: 1px solid #fcd34d;
-  border-radius: 20px;
-  padding: 5px 14px;
-  white-space: nowrap;
-}
-
-.delivered-badge {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #1e3a5f;
-  background: #dbeafe;
-  border: 1px solid #93c5fd;
-  border-radius: 20px;
-  padding: 5px 14px;
-  white-space: nowrap;
-}
-
-.rebuild-badge {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #7c2d12;
-  background: #ffedd5;
-  border: 1px solid #fdba74;
-  border-radius: 20px;
-  padding: 5px 14px;
-  white-space: nowrap;
-}
-
-.shipped-badge {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #065f46;
-  background: #d1fae5;
-  border: 1px solid #6ee7b7;
-  border-radius: 20px;
-  padding: 5px 14px;
-  white-space: nowrap;
-}
-
-/* ── دیالوگ ساخت مجدد ── */
-.rebuild-dialog-body {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 4px 0;
-  font-family: 'Vazirmatn', sans-serif;
-  direction: rtl;
-}
-
-.rebuild-warning {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
-  background: #fef3c7;
-  border: 1px solid #fcd34d;
-  border-radius: 8px;
-  color: #92400e;
-  font-size: 0.85rem;
-  line-height: 1.6;
-}
-
-.rebuild-warning i {
-  flex-shrink: 0;
-  font-size: 1rem;
-  color: #d97706;
-  margin-top: 2px;
-}
-
-.rebuild-field label {
-  display: block;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #374151;
-  margin-bottom: 8px;
-}
-
-.rebuild-field .required {
-  color: #ef4444;
-  margin-right: 2px;
-}
-
-.rebuild-textarea {
+:deep(.od-dialog .p-dialog-footer) { display: none; }
+:deep(.od-dialog) {
+  border-radius: 16px !important;
+  overflow: hidden !important;
   font-family: 'Vazirmatn', sans-serif !important;
-  direction: rtl;
-  resize: vertical;
 }
 
-.rebuild-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
-/* ── کارت اطلاعات کارگاه ───────────────────── */
-.workshop-info-card {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  padding: 10px 16px;
-  margin-bottom: 12px;
-  background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
-  border: 1.5px solid #c4b5fd;
-  border-radius: 10px;
-  direction: rtl;
-}
-
-.workshop-info-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: #7c3aed;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
-  flex-shrink: 0;
-}
-
-.workshop-info-body {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.workshop-info-label {
-  font-size: 0.78rem;
-  color: #6d28d9;
-  font-weight: 600;
-}
-
-.workshop-info-name {
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #1e1b4b;
-}
-
-.workshop-info-phone {
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #1e1b4b;
-  text-decoration: none;
-  direction: ltr;
-  letter-spacing: 0.5px;
-  transition: color 0.2s;
-}
-.workshop-info-phone:hover {
-  color: #7c3aed;
-  text-decoration: underline;
-}
-
-.workshop-info-divider {
-  width: 1px;
-  height: 24px;
-  background: #c4b5fd;
-  flex-shrink: 0;
-}
-
-.workshop-info-status {
-  margin-right: auto;
-}
-
-/* ── بنر قفل سفارش ───────────────────────── */
-.order-locked-banner {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 16px;
-  margin-bottom: 14px;
-  background: #fefce8;
-  border: 1px solid #fde047;
-  border-radius: 8px;
-  color: #713f12;
-  font-size: 0.85rem;
-  font-family: 'Vazirmatn', sans-serif;
-  direction: rtl;
-}
-.order-locked-banner i {
-  font-size: 1rem;
-  flex-shrink: 0;
-  color: #ca8a04;
-}
-
-/* گرید قفل‌شده: کمی کم‌رنگ‌تر */
-.locked-grid .photo-slot {
-  opacity: 0.92;
-}
-
-.expert-action-bar {
-  flex-shrink: 0;
-  padding: 8px;
-  background: #0f172a;
-  border-top: 1px solid #374151;
+/* ══ Header ══════════════════════════════════════════════ */
+.od-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  padding: 1rem 1.4rem;
+  direction: rtl;
+  width: 100%;
+}
+.od-header-left { display: flex; align-items: center; gap: 12px; }
+.od-header-icon {
+  width: 42px; height: 42px; border-radius: 12px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 1.1rem;
+}
+.od-header-meta { display: flex; flex-direction: column; }
+.od-header-title { font-size: 1rem; font-weight: 700; color: #f8fafc; }
+.od-header-sub   { font-size: 0.72rem; color: #64748b; margin-top: 1px; }
+
+.od-header-right { display: flex; align-items: center; }
+.od-draft-chip {
+  display: flex; align-items: center; gap: 6px;
+  background: #fef3c7; color: #92400e;
+  border: 1px solid #fcd34d;
+  border-radius: 20px; padding: 4px 12px;
+  font-size: 0.8rem; font-weight: 600;
+}
+.od-code-chip {
+  display: flex; flex-direction: column; align-items: flex-end;
+  background: #1e293b; border: 1px solid #334155;
+  border-radius: 10px; padding: 6px 12px;
+}
+.od-code-label { font-size: 0.68rem; color: #64748b; }
+.od-code-value {
+  font-family: 'Courier New', monospace;
+  font-size: 0.85rem; font-weight: 700;
+  color: #a5b4fc; letter-spacing: 1px;
 }
 
-/* ───── overlay وضعیت تصویر ───── */
-.status-overlay-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+/* ══ Camera ══════════════════════════════════════════════ */
+.od-camera {
+  position: relative;
+  width: 100%; height: 65vh;
+  background: #000;
+}
+.od-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.od-camera-overlay {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
   pointer-events: none;
-  z-index: 10;
-  padding: 12px;
+}
+.od-overlay-img { max-width: 75%; max-height: 75%; opacity: 0.55; }
+.od-overlay-label {
+  margin-top: 16px;
+  background: rgba(0,0,0,0.65); color: #fff;
+  padding: 6px 18px; border-radius: 20px;
+  font-size: 0.9rem; font-weight: 700;
+  font-family: 'Vazirmatn', sans-serif;
+}
+.od-camera-bar {
+  position: absolute; bottom: 24px; left: 0; right: 0;
+  display: flex; justify-content: center; align-items: center; gap: 20px;
+}
+.od-cam-btn {
+  border: none; cursor: pointer; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; transition: transform 0.15s;
+}
+.od-cam-btn:hover { transform: scale(1.1); }
+.od-cam-cancel  { width: 52px; height: 52px; background: rgba(239,68,68,0.9); color: #fff; }
+.od-cam-capture { width: 72px; height: 72px; background: rgba(99,102,241,0.95); color: #fff; font-size: 1.4rem; }
+.od-cam-capture:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ══ Form ════════════════════════════════════════════════ */
+.od-form {
+  display: flex; flex-direction: column;
+  gap: 0;
+  font-family: 'Vazirmatn', sans-serif;
+  direction: rtl;
+  background: #f1f5f9;
+  padding: 1.2rem;
+  gap: 1rem;
+}
+
+/* ── Section card ─────────────────────────────────────── */
+.od-section {
+  background: #fff;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+
+.od-section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0.9rem 1.2rem;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+.od-section-icon {
+  width: 34px; height: 34px; border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.9rem; color: #fff; flex-shrink: 0;
+}
+.od-section-icon.blue   { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+.od-section-icon.violet { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+.od-section-icon.teal   { background: linear-gradient(135deg, #14b8a6, #0d9488); }
+.od-section-icon.indigo { background: linear-gradient(135deg, #6366f1, #4f46e5); }
+
+.od-section-title {
+  font-size: 0.92rem; font-weight: 700; color: #0f172a;
+}
+.od-section-hint  { font-size: 0.75rem; color: #94a3b8; margin-right: auto; }
+.od-section-badge {
+  font-size: 0.72rem; font-weight: 600;
+  padding: 3px 10px; border-radius: 20px;
+  margin-right: auto;
+}
+.od-section-badge.editable { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
+.od-section-badge.locked   { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; display:flex; align-items:center; gap:4px; }
+
+.od-progress-pill {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 0.78rem; font-weight: 700;
+  background: #f0fdf4; color: #15803d;
+  border: 1px solid #bbf7d0;
+  border-radius: 20px; padding: 3px 12px;
+  margin-right: auto;
+}
+
+.od-section-body { padding: 1.1rem 1.2rem; }
+.od-disabled { opacity: 0.65; pointer-events: none; }
+
+/* ── Patient section ─────────────────────────────────── */
+.od-self-toggle { margin-bottom: 1rem; }
+.od-toggle-label {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 0.9rem; font-weight: 600; color: #334155;
+  cursor: pointer;
+}
+
+.od-fields-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+@media (max-width: 600px) { .od-fields-grid { grid-template-columns: 1fr; } }
+
+.od-field { display: flex; flex-direction: column; gap: 6px; }
+.od-label { font-size: 0.8rem; font-weight: 600; color: #64748b; }
+.od-required { color: #ef4444; margin-right: 2px; }
+.od-input { width: 100% !important; font-family: 'Vazirmatn', sans-serif !important; }
+
+.od-physical-row { display: flex; gap: 10px; }
+.od-measure-box {
+  flex: 1;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 8px 12px;
+  display: flex; flex-direction: column; gap: 4px;
+  transition: border-color 0.2s;
+}
+.od-measure-box:focus-within { border-color: #6366f1; }
+.od-measure-unit { font-size: 0.72rem; font-weight: 700; color: #94a3b8; }
+.od-number { border: none !important; background: transparent !important; padding: 0 !important; }
+:deep(.od-number .p-inputnumber-input) {
+  border: none !important; background: transparent !important;
+  font-family: 'Vazirmatn', sans-serif !important;
+  font-size: 1.1rem !important; font-weight: 700 !important;
+  color: #0f172a !important; padding: 0 !important;
+}
+
+/* ── Workshop card ───────────────────────────────────── */
+.od-workshop-card {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px;
+  margin: 0.8rem 1.2rem 0;
+  padding: 10px 14px;
+  background: linear-gradient(135deg, #f5f3ff, #ede9fe);
+  border: 1.5px solid #c4b5fd; border-radius: 10px;
+}
+.od-workshop-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: #7c3aed; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.95rem; flex-shrink: 0;
+}
+.od-workshop-info { display: flex; flex-direction: column; }
+.od-workshop-name { font-size: 0.88rem; font-weight: 700; color: #1e1b4b; }
+.od-workshop-phone {
+  font-size: 0.82rem; color: #6d28d9; direction: ltr;
+  text-decoration: none; letter-spacing: 0.5px;
+}
+.od-workshop-phone:hover { text-decoration: underline; }
+
+/* ── Locked banner ──────────────────────────────────── */
+.od-locked-banner {
+  display: flex; align-items: center; gap: 10px;
+  margin: 0.8rem 1.2rem 0;
+  padding: 10px 14px;
+  background: #fefce8; border: 1px solid #fde047;
+  border-radius: 8px; color: #713f12;
+  font-size: 0.84rem;
+}
+.od-locked-banner i { color: #ca8a04; flex-shrink: 0; }
+
+/* ── Photo grid ─────────────────────────────────────── */
+.od-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 1rem 1.2rem;
+}
+@media (max-width: 640px) { .od-photo-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.od-photo-locked .od-photo-card { opacity: 0.9; }
+
+.od-photo-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f8fafc;
+}
+
+.od-photo-head {
+  display: flex; justify-content: space-between; align-items: center;
+  background: #0f172a;
+  padding: 7px 10px;
+  font-size: 0.75rem; font-weight: 700; color: #cbd5e1;
+  font-family: 'Vazirmatn', sans-serif;
+}
+.od-img-status {
+  font-size: 0.68rem; font-weight: 700;
+  padding: 2px 8px; border-radius: 10px;
+  display: flex; align-items: center; gap: 3px;
+}
+.od-img-status.approved { background: #14532d; color: #86efac; }
+.od-img-status.rejected { background: #7f1d1d; color: #fca5a5; }
+
+.od-photo-body {
+  position: relative;
+  height: 160px;
+  overflow: hidden;
+}
+.od-photo-body.expert { height: 200px; flex-direction: column; display: flex; }
+.od-photo-body.customer.clickable { cursor: pointer; }
+.od-photo-body.customer.clickable:hover .od-photo-empty { background: #ede9fe; color: #7c3aed; }
+
+.od-photo-frame {
+  flex: 1; position: relative; overflow: hidden; min-height: 0;
+}
+.od-photo-frame.dimmed .od-photo-img { opacity: 0.45; }
+
+.od-photo-img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%; object-fit: cover;
+  display: block;
+}
+.od-status-overlay {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%; object-fit: contain;
+  pointer-events: none; z-index: 10; padding: 10px;
   filter: drop-shadow(0 2px 8px rgba(0,0,0,0.4));
 }
 
-/* ───── دکمه‌های عملیات روی عکس ───── */
-.slot-actions {
-  position: absolute;
-  bottom: 8px;
-  left: 8px;
-  display: flex;
-  gap: 6px;
-  z-index: 20;
+.od-photo-empty {
+  height: 100%;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 6px; color: #94a3b8;
+  font-size: 0.78rem; transition: all 0.2s;
 }
+.od-photo-empty .pi { font-size: 1.6rem; }
 
-.slot-action-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  transition: transform 0.15s, opacity 0.15s;
+.od-photo-actions {
+  position: absolute; bottom: 6px; left: 6px;
+  display: flex; gap: 5px; z-index: 20;
+}
+.od-pact-btn {
+  width: 30px; height: 30px; border-radius: 50%; border: none;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 0.8rem; transition: transform 0.15s;
   backdrop-filter: blur(4px);
 }
+.od-pact-btn:hover { transform: scale(1.1); }
+.od-pact-btn.view { background: rgba(59,130,246,0.85); color: #fff; }
+.od-pact-btn.del  { background: rgba(239,68,68,0.85); color: #fff; }
 
-.slot-action-btn:hover { transform: scale(1.1); }
-
-.view-btn {
-  background: rgba(59, 130, 246, 0.85);
-  color: #fff;
+.od-approved-lock {
+  position: absolute; top: 6px; right: 6px; z-index: 20;
+  width: 26px; height: 26px; border-radius: 50%;
+  background: rgba(34,197,94,0.9); color: #fff;
+  display: flex; align-items: center; justify-content: center; font-size: 11px;
 }
 
-.delete-btn {
-  background: rgba(239, 68, 68, 0.85);
-  color: #fff;
+/* Expert bar */
+.od-expert-bar {
+  flex-shrink: 0;
+  background: #0f172a; border-top: 1px solid #1e293b;
+  padding: 7px 10px;
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+}
+.od-ebar-btn {
+  width: 28px; height: 28px; border-radius: 50%; border: none;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 0.78rem; transition: transform 0.15s;
+}
+.od-ebar-btn.view { background: rgba(59,130,246,0.85); color: #fff; }
+.od-ebar-btn:hover { transform: scale(1.1); }
+
+/* ── Media section ──────────────────────────────────── */
+.od-media-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 1rem 1.2rem;
+}
+@media (max-width: 640px) { .od-media-grid { grid-template-columns: 1fr; } }
+
+.od-media-card {
+  display: flex; align-items: flex-start; gap: 12px;
+  background: #f8fafc; border: 1.5px solid #e2e8f0;
+  border-radius: 12px; padding: 14px;
+  transition: border-color 0.2s;
+}
+.od-media-card:hover { border-color: #c7d2fe; }
+
+.od-media-icon {
+  width: 40px; height: 40px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; color: #fff; flex-shrink: 0;
+}
+.od-media-icon.file      { background: linear-gradient(135deg, #ef4444, #dc2626); }
+.od-media-icon.audio     { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+.od-media-icon.recording { background: linear-gradient(135deg, #ef4444, #b91c1c); animation: pulse-rec 1s infinite; }
+.od-media-icon.video     { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
+
+@keyframes pulse-rec {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); }
+  50%       { box-shadow: 0 0 0 8px rgba(239,68,68,0); }
 }
 
-.view-btn-dark {
-  background: rgba(59, 130, 246, 0.9);
-  color: #fff;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: none;
-  cursor: pointer;
+.od-media-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.od-media-title { font-size: 0.82rem; font-weight: 700; color: #334155; }
+.od-media-actions { display: flex; flex-direction: column; gap: 6px; }
+.od-media-empty { font-size: 0.78rem; color: #94a3b8; font-style: italic; }
+
+.od-media-btns { display: flex; gap: 6px; }
+.od-mact-btn {
+  width: 32px; height: 32px; border-radius: 8px; border: none;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 0.85rem; transition: all 0.18s;
+}
+.od-mact-btn.blue { background: #eff6ff; color: #2563eb; }
+.od-mact-btn.blue:hover { background: #2563eb; color: #fff; }
+.od-mact-btn.red  { background: #fef2f2; color: #dc2626; }
+.od-mact-btn.red:hover  { background: #dc2626; color: #fff; }
+
+.od-record-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 8px; border: 1.5px solid #e2e8f0;
+  background: #f8fafc; color: #334155;
+  font-family: 'Vazirmatn', sans-serif; font-size: 0.8rem; font-weight: 600;
+  cursor: pointer; transition: all 0.2s; white-space: nowrap;
+}
+.od-record-btn.active { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
+.od-record-btn:hover:not(.active) { border-color: #a5b4fc; background: #eef2ff; color: #4338ca; }
+
+:deep(.od-file-btn .p-button) {
+  font-family: 'Vazirmatn', sans-serif !important;
+  font-size: 0.8rem !important;
+  padding: 0.4rem 0.8rem !important;
+  border-radius: 8px !important;
+}
+:deep(.hide-native-label .p-fileupload-basic-contents span:last-child) { display: none !important; }
+
+.od-audio-row {
+  display: flex; align-items: center; gap: 8px;
+  min-width: 0;
+}
+.od-audio-player {
+  height: 36px; flex: 1; min-width: 0;
+  border-radius: 6px; background: #f1f5f9;
+  display: block; width: 100%;
+}
+
+/* ── Expert section ─────────────────────────────────── */
+.od-expert-section { background: #0f172a; border-color: #1e293b; }
+.od-expert-section .od-section-head {
+  background: #1e293b; border-bottom-color: #334155;
+}
+.od-expert-section .od-section-title { color: #e2e8f0; }
+.od-expert-section .od-section-body  { padding: 1rem 1.2rem; }
+.od-expert-section .od-label { color: #94a3b8; }
+
+.od-textarea {
+  width: 100% !important;
+  font-family: 'Vazirmatn', sans-serif !important;
+  direction: rtl;
+  resize: vertical;
+  border-radius: 8px !important;
+}
+
+/* ── Footer ─────────────────────────────────────────── */
+.od-footer {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  transition: transform 0.15s;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 1rem 1.2rem;
+  background: #fff;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
 }
-.view-btn-dark:hover { transform: scale(1.1); }
 
-/* ───── نشان قفل تصویر تایید شده ───── */
-.approved-lock {
+.od-footer-actions {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+
+.od-btn-cancel {
+  display: flex; align-items: center; gap: 6px;
+  padding: 0.55rem 1.1rem; border-radius: 9px;
+  border: 1.5px solid #e2e8f0; background: #f8fafc;
+  color: #64748b; font-family: 'Vazirmatn', sans-serif;
+  font-size: 0.88rem; font-weight: 600; cursor: pointer;
+  transition: all 0.2s;
+}
+.od-btn-cancel:hover { border-color: #cbd5e1; background: #f1f5f9; color: #334155; }
+
+.od-btn-submit {
+  display: flex; align-items: center; gap: 8px;
+  padding: 0.65rem 1.4rem; border-radius: 10px; border: none;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #fff; font-family: 'Vazirmatn', sans-serif;
+  font-size: 0.9rem; font-weight: 700; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(99,102,241,0.35);
+  transition: all 0.2s;
+}
+.od-btn-submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(99,102,241,0.45); }
+.od-btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* Status chips */
+.od-status-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 0.82rem; font-weight: 700;
+  padding: 5px 14px; border-radius: 20px;
+  white-space: nowrap;
+}
+.od-status-chip.green  { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
+.od-status-chip.violet { background: #ede9fe; color: #5b21b6; border: 1px solid #c4b5fd; }
+.od-status-chip.amber  { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+.od-status-chip.orange { background: #ffedd5; color: #7c2d12; border: 1px solid #fdba74; }
+.od-status-chip.blue   { background: #dbeafe; color: #1e3a5f; border: 1px solid #93c5fd; }
+
+/* ── Chat FAB ───────────────────────────────────────── */
+.od-chat-fab {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  background: rgba(34, 197, 94, 0.9);
-  color: white;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  z-index: 20;
-}
-
-/* ───── نمایش‌دهنده تمام‌صفحه ───── */
-.fullscreen-viewer {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.92);
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: zoom-out;
-  animation: fadeInViewer 0.2s ease;
-}
-
-@keyframes fadeInViewer {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-.fullscreen-img {
-  max-width: 92vw;
-  max-height: 92vh;
-  object-fit: contain;
-  border-radius: 8px;
-  cursor: default;
-  box-shadow: 0 8px 40px rgba(0,0,0,0.6);
-}
-
-.fullscreen-close {
-  position: absolute;
-  top: 20px;
+  bottom: 80px;
   left: 20px;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: rgba(255,255,255,0.15);
-  border: 1px solid rgba(255,255,255,0.3);
-  color: white;
-  font-size: 16px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.15s;
-  z-index: 10;
 }
-.fullscreen-close:hover { background: rgba(239,68,68,0.7); }
+.od-fab-btn {
+  width: 46px; height: 46px; border-radius: 50%; border: none;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #fff; font-size: 1rem; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(99,102,241,0.4);
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+.od-fab-btn:hover { transform: scale(1.08); }
+.od-fab-btn.active { background: linear-gradient(135deg, #ef4444, #dc2626); }
 
-/* chat */
-/* پنجره شناور چت */
-.floating-chat-container {
+/* ── Floating chat ──────────────────────────────────── */
+.od-chat-wrap {
   position: fixed;
-  bottom: 85px;
-  left: 25px;
-  width: 380px;
-  height: 520px;
-  z-index: 11000; /* بالاتر از دیالوگ */
+  bottom: 80px; left: 24px;
+  width: 360px; height: 500px;
+  z-index: 11000;
+}
+.od-chat-card {
+  background: #111827; border: 1px solid #374151;
+  border-radius: 16px; height: 100%;
+  display: flex; flex-direction: column; overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+}
+.od-chat-head {
+  background: #1e293b; border-bottom: 1px solid #374151;
+  padding: 10px 12px;
+  display: flex; justify-content: space-between; align-items: center;
+  border-radius: 16px 16px 0 0;
+}
+.od-chat-title { font-size: 0.82rem; color: #93c5fd; font-family: 'Vazirmatn', sans-serif; }
+.od-chat-close {
+  width: 26px; height: 26px; border-radius: 50%; border: none;
+  background: rgba(255,255,255,0.1); color: #94a3b8;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem; transition: background 0.15s;
+}
+.od-chat-close:hover { background: rgba(239,68,68,0.4); color: #fff; }
+
+.od-chat-segment { display: flex; flex-direction: column; gap: 4px; }
+.od-seg-btn :deep(.p-button) { padding: 4px 10px !important; font-size: 10px !important; }
+.od-seg-btn :deep(.p-button.p-disabled) { opacity: 0.45; cursor: not-allowed; }
+.od-seg-hint {
+  font-size: 10px; color: #94a3b8;
+  display: flex; align-items: center; gap: 4px;
+  font-family: 'Vazirmatn', sans-serif;
 }
 
-.chat-card-wrapper {
-  background: #111827;
-  border-radius: 16px;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid #374151;
-  overflow: hidden;
+.od-chat-slide-enter-active, .od-chat-slide-leave-active {
+  transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.od-chat-slide-enter-from, .od-chat-slide-leave-to {
+  opacity: 0; transform: translateY(16px) scale(0.96);
 }
 
-.chat-mini-header {
-  border-top-left-radius: 16px;
-  border-top-right-radius: 16px;
+/* ── Rebuild dialog ─────────────────────────────────── */
+.od-rb-body {
+  display: flex; flex-direction: column; gap: 14px;
+  padding: 4px 0; font-family: 'Vazirmatn', sans-serif; direction: rtl;
+}
+.od-rb-warning {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 14px;
+  background: #fef3c7; border: 1px solid #fcd34d;
+  border-radius: 8px; color: #92400e; font-size: 0.84rem; line-height: 1.6;
+}
+.od-rb-warning i { color: #d97706; flex-shrink: 0; margin-top: 2px; }
+.od-rb-field label { display: block; font-size: 0.84rem; font-weight: 600; color: #374151; margin-bottom: 8px; }
+
+/* ══ Mobile responsive ══════════════════════════════════ */
+@media (max-width: 600px) {
+
+  /* دیالوگ تمام صفحه عمودی + اسکرول پذیر */
+  :deep(.od-dialog) {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  :deep(.od-dialog .p-dialog-header) {
+    border-radius: 0 !important;
+    flex-shrink: 0 !important;
+  }
+  :deep(.od-dialog .p-dialog-content) {
+    flex: 1 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    max-height: none !important;
+  }
+
+  /* Header کوچکتر */
+  .od-header {
+    padding: 0.65rem 0.9rem;
+    gap: 8px;
+  }
+  .od-header-icon {
+    width: 34px; height: 34px; border-radius: 9px;
+    font-size: 0.9rem;
+  }
+  .od-header-sub { display: none; }
+  .od-header-title { font-size: 0.88rem; }
+  .od-code-chip { padding: 4px 8px; }
+  .od-code-value { font-size: 0.72rem; letter-spacing: 0; }
+  .od-code-label { display: none; }
+
+  /* Form padding */
+  .od-form { padding: 0.7rem; gap: 0.7rem; }
+  .od-section-head { padding: 0.65rem 0.9rem; gap: 8px; }
+  .od-section-body { padding: 0.8rem 0.9rem; }
+  .od-section-icon { width: 28px; height: 28px; border-radius: 7px; font-size: 0.8rem; }
+  .od-section-title { font-size: 0.84rem; }
+  .od-section-badge { font-size: 0.68rem; padding: 2px 8px; }
+
+  /* Photo grid */
+  .od-photo-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    padding: 0.75rem 0.9rem;
+  }
+  .od-photo-body { height: 110px; }
+  .od-photo-body.expert { height: 140px; }
+
+  /* Media grid */
+  .od-media-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 0.75rem 0.9rem;
+  }
+
+  /* Footer */
+  .od-footer {
+    padding: 0.8rem 0.9rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .od-footer-actions {
+    justify-content: flex-end;
+  }
+  .od-btn-submit { justify-content: center; }
+  .od-status-chip { font-size: 0.75rem; padding: 4px 10px; }
+
+  /* چت شناور — تمام عرض از پایین */
+  .od-chat-wrap {
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100vw;
+    height: 72dvh;
+    z-index: 12000;
+  }
+  .od-chat-card {
+    border-radius: 16px 16px 0 0;
+  }
+  .od-chat-fab {
+    bottom: 76px;
+    left: 12px;
+  }
+
+  /* Workshop card */
+  .od-workshop-card {
+    margin: 0.6rem 0.9rem 0;
+    padding: 8px 10px;
+  }
+
+  /* Physical row */
+  .od-physical-row {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Section body workshop locked banner */
+  .od-locked-banner {
+    margin: 0.6rem 0.9rem 0;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+  }
+
+  /* ── پلیر صوتی ─────────────────────────────────────── */
+  /* در موبایل پلیر زیر دکمه حذف می‌رود تا عرض کافی داشته باشد */
+  .od-audio-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .od-audio-player {
+    height: 44px;        /* حداقل ارتفاع برای نمایش کنترل‌های iOS */
+    width: 100%;
+    flex: none;
+    min-width: 0;
+    border-radius: 8px;
+  }
+  /* دکمه حذف در گوشه راست زیر پلیر */
+  .od-audio-row > .od-mact-btn.red {
+    align-self: flex-end;
+  }
+
+  /* card مستندات: icon بالای body */
+  .od-media-card {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .od-media-icon {
+    width: 36px; height: 36px;
+    border-radius: 9px;
+  }
+  .od-media-body {
+    width: 100%;
+  }
+  .od-record-btn {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
-/* انیمیشن باز شدن چت */
-.chat-fade-enter-active, .chat-fade-leave-active {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+/* ══ Fullscreen viewer ══════════════════════════════════ */
+.od-fullscreen {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.92); z-index: 9999;
+  display: flex; align-items: center; justify-content: center;
+  cursor: zoom-out; animation: od-fade-in 0.2s ease;
 }
-.chat-fade-enter-from, .chat-fade-leave-to {
-  opacity: 0;
-  transform: translateY(20px) scale(0.95);
-}
+@keyframes od-fade-in { from { opacity: 0; } to { opacity: 1; } }
 
-/* استایل سلکتور سگمنت برای کارشناس */
-.chat-segment-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  align-items: flex-start;
+.od-fs-img {
+  max-width: 92vw; max-height: 92vh;
+  object-fit: contain; border-radius: 8px;
+  cursor: default; box-shadow: 0 8px 40px rgba(0,0,0,0.6);
 }
-
-.chat-segment-selector :deep(.p-button) {
-  padding: 4px 10px;
-  font-size: 10px;
+.od-fs-close {
+  position: absolute; top: 20px; left: 20px;
+  width: 42px; height: 42px; border-radius: 50%;
+  background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+  color: #fff; font-size: 16px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s; z-index: 10;
 }
-
-.chat-segment-selector :deep(.p-button.p-disabled) {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.workshop-chat-hint {
-  font-size: 10px;
-  color: #94a3b8;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 2px;
-}
-
-/* دکمه باز کردن در هدر */
-.chat-toggle-wrapper {
-  position: relative;
-}
+.od-fs-close:hover { background: rgba(239,68,68,0.7); }
 </style>

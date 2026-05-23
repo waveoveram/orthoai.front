@@ -1,6 +1,4 @@
 <template>
-  <ConfirmDialog />
-
   <Dialog
     :visible="visible"
     @update:visible="$emit('update:visible', $event)"

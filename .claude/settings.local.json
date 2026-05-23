@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(Get-ChildItem -Path \"D:\\\\DotNet.PRJ\\\\gps-tracker\\\\map-app\" -Recurse -Depth 2)",
+      "Bash(Select-Object FullName)",
+      "Bash(find \"D:\\\\DotNet.PRJ\\\\gps-tracker\\\\map-app\" -type f \\\\\\( -name \"*.vue\" -o -name \"*.js\" -o -name \"*.ts\" -o -name \"*.json\" \\\\\\) | head -40)",
+      "Bash(find \"D:\\\\DotNet.PRJ\\\\gps-tracker\\\\arvandgp\\\\arvandGP\" -type f -name \"*.csproj\" -o -name \"*.sln\" | head -20)",
+      "Bash(xargs grep -l \"lastPositionTime\\\\|alarms\\\\|sensors\")"
+    ]
+  }
+}

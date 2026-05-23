@@ -119,8 +119,6 @@
       </div>
     </main>
 
-    <ConfirmDialog />
-
     <!-- دیالوگ ثبت / مشاهده رهگیری -->
     <Dialog
       v-model:visible="dialogVisible"
@@ -204,7 +202,6 @@
       </template>
     </Dialog>
 
-    <Toast />
   </div>
 </template>
 
@@ -220,8 +217,6 @@ import Dialog from 'primevue/dialog';
 import InputText from 'primevue/inputtext';
 import ProgressSpinner from 'primevue/progressspinner';
 import Tag from 'primevue/tag';
-import Toast from 'primevue/toast';
-import ConfirmDialog from 'primevue/confirmdialog';
 import api from '@/services/api';
 
 const router = useRouter();

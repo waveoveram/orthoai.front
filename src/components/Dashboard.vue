@@ -185,7 +185,7 @@
               </span>
             </template>
           </Column>
-          <Column header="عملیات" style="width:140px">
+          <Column header="عملیات" style="min-width:190px">
             <template #body="{ data }">
               <div class="db-actions">
                 <button class="db-act-btn db-act-view" v-tooltip.top="'مشاهده'" @click="openEditOrder(data)">
@@ -193,6 +193,23 @@
                 </button>
                 <button class="db-act-btn db-act-timeline" v-tooltip.top="'گردش کار'" @click="openTimeline(data)">
                   <i class="pi pi-list-check"></i>
+                </button>
+                <!-- چت مشتری↔کارشناس -->
+                <button class="db-act-btn db-act-chat"
+                  v-tooltip.top="isExpert ? 'گفتگو با مشتری' : 'گفتگو'"
+                  @click="openChat(data, 'CE')"
+                  :class="{ 'has-unread': getUnread(data.id, 'CE') > 0 }">
+                  <i class="pi pi-comments"></i>
+                  <span v-if="getUnread(data.id, 'CE') > 0" class="db-unread-badge">{{ getUnread(data.id, 'CE') }}</span>
+                </button>
+                <!-- چت کارشناس↔کارگاه (فقط برای کارشناس) -->
+                <button v-if="isExpert"
+                  class="db-act-btn db-act-workshop"
+                  v-tooltip.top="'گفتگو با کارگاه'"
+                  @click="openChat(data, 'EW')"
+                  :class="{ 'has-unread': getUnread(data.id, 'EW') > 0 }">
+                  <i class="pi pi-wrench"></i>
+                  <span v-if="getUnread(data.id, 'EW') > 0" class="db-unread-badge">{{ getUnread(data.id, 'EW') }}</span>
                 </button>
                 <button
                   v-if="data.status === 'Pending'"
@@ -231,6 +248,14 @@
               <div class="db-actions">
                 <button class="db-act-btn db-act-view" @click="openEditOrder(order)"><i class="pi pi-eye"></i></button>
                 <button class="db-act-btn db-act-timeline" @click="openTimeline(order)"><i class="pi pi-list-check"></i></button>
+                <button class="db-act-btn db-act-chat" @click="openChat(order, 'CE')" :class="{ 'has-unread': getUnread(order.id, 'CE') > 0 }">
+                  <i class="pi pi-comments"></i>
+                  <span v-if="getUnread(order.id, 'CE') > 0" class="db-unread-badge">{{ getUnread(order.id, 'CE') }}</span>
+                </button>
+                <button v-if="isExpert" class="db-act-btn db-act-workshop" @click="openChat(order, 'EW')" :class="{ 'has-unread': getUnread(order.id, 'EW') > 0 }">
+                  <i class="pi pi-wrench"></i>
+                  <span v-if="getUnread(order.id, 'EW') > 0" class="db-unread-badge">{{ getUnread(order.id, 'EW') }}</span>
+                </button>
                 <button v-if="order.status === 'Pending'" class="db-act-btn db-act-delete" @click="confirmDeleteOrder(order.id)"><i class="pi pi-trash"></i></button>
               </div>
             </div>
@@ -254,13 +279,18 @@
       @saved="fetchOrders"
     />
     <OrderTimelineDialog v-model:visible="isTimelineVisible" :order-id="timelineOrderId" />
-    <ConfirmDialog />
-    <Toast position="bottom-left" />
+
+    <ChatDialog
+      v-model:visible="isChatVisible"
+      :order-id="chatOrderId"
+      :segment="chatSegment"
+      @update:visible="onChatClose"
+    />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/services/api'
 import { useConfirm } from 'primevue/useconfirm'
@@ -268,8 +298,7 @@ import { useToast } from 'primevue/usetoast'
 
 import OrderDialog from '@/dialogs/OrderDialog.vue'
 import OrderTimelineDialog from '@/dialogs/OrderTimelineDialog.vue'
-import ConfirmDialog from 'primevue/confirmdialog'
-import Toast from 'primevue/toast'
+import ChatDialog from '@/dialogs/ChatDialog.vue'
 
 // ── dialog state ──────────────────────────────────────
 const isOrderDialogVisible = ref(false)
@@ -278,8 +307,66 @@ const selectedOrderStatus = ref(null)
 const isEditMode = ref(false)
 const isTimelineVisible = ref(false)
 const timelineOrderId = ref(null)
-
 const openTimeline = (order) => { timelineOrderId.value = order.id; isTimelineVisible.value = true }
+
+// ── Chat ──────────────────────────────────────────────
+const isChatVisible = ref(false)
+const chatOrderId   = ref(null)
+const chatSegment   = ref('Customer_Expert')
+
+// دو map جداگانه: مشتری↔کارشناس و کارشناس↔کارگاه
+const msgCountsCE = ref({})   // Customer_Expert
+const msgCountsEW = ref({})   // Expert_Workshop
+
+// پیشوند role+segment تضمین می‌کند که کلیدها با هم تداخل نداشته باشند
+const STORAGE_KEY = (id, seg = 'CE') => `chat_seen_${userRole.value || 'u'}_${seg}_${id}`
+
+// seg: 'CE' = Customer_Expert | 'EW' = Expert_Workshop
+const getUnread = (orderId, seg = 'CE') => {
+  const map   = seg === 'EW' ? msgCountsEW.value : msgCountsCE.value
+  const total = map[orderId] ?? 0
+  const seen  = parseInt(localStorage.getItem(STORAGE_KEY(orderId, seg)) || '0', 10)
+  return Math.max(0, total - seen)
+}
+
+const openChat = (order, seg = 'CE') => {
+  chatOrderId.value = order.id
+  chatSegment.value = seg === 'EW' ? 'Expert_Workshop' : 'Customer_Expert'
+  isChatVisible.value = true
+}
+
+const onChatClose = (val) => {
+  isChatVisible.value = val
+  if (!val && chatOrderId.value) {
+    const isEW  = chatSegment.value === 'Expert_Workshop'
+    const seg   = isEW ? 'EW' : 'CE'
+    const total = (isEW ? msgCountsEW.value : msgCountsCE.value)[chatOrderId.value] ?? 0
+    localStorage.setItem(STORAGE_KEY(chatOrderId.value, seg), String(total))
+  }
+}
+
+const fetchMsgCounts = async () => {
+  try {
+    const token = localStorage.getItem('token')
+    const res = await api.get('/chat/my-counts', {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    const mapCE = {}
+    const mapEW = {}
+    for (const item of res.data) {
+      const id    = item.orderId ?? item.order_id
+      const count = parseInt(item.count ?? item.messageCount ?? 0, 10)
+      const seg   = item.segment ?? ''
+      if (seg === 'Expert_Workshop') {
+        mapEW[id] = count
+      } else {
+        mapCE[id] = count  // Customer_Expert یا بدون segment (مشتری)
+      }
+    }
+    msgCountsCE.value = mapCE
+    msgCountsEW.value = mapEW
+  } catch {}
+}
 const openEditOrder = (order) => { selectedOrderId.value = order.id; selectedOrderStatus.value = order.status; isEditMode.value = true; isOrderDialogVisible.value = true }
 const openNewOrderDialog = () => { selectedOrderId.value = null; selectedOrderStatus.value = null; isEditMode.value = false; isOrderDialogVisible.value = true }
 
@@ -372,6 +459,8 @@ const fetchOrders = async () => {
 
 const logout = () => { localStorage.removeItem('token'); router.push('/login') }
 
+let pollTimer = null
+
 onMounted(() => {
   const token = localStorage.getItem('token')
   if (!token) { router.push('/login'); return }
@@ -381,7 +470,11 @@ onMounted(() => {
     userRole.value = p['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] || ''
   } catch { router.push('/login'); return }
   fetchOrders()
+  fetchMsgCounts()
+  pollTimer = setInterval(fetchMsgCounts, 30_000)
 })
+
+onUnmounted(() => { if (pollTimer) clearInterval(pollTimer) })
 </script>
 
 <style scoped>
@@ -742,6 +835,39 @@ onMounted(() => {
 .db-act-timeline:hover { background: #7c3aed; color: #fff; }
 .db-act-delete   { background: #fef2f2; color: #dc2626; }
 .db-act-delete:hover { background: #dc2626; color: #fff; }
+
+/* چت مشتری↔کارشناس — سبز */
+.db-act-chat     { background: #f0fdf4; color: #16a34a; position: relative; }
+.db-act-chat:hover { background: #16a34a; color: #fff; }
+.db-act-chat.has-unread { background: linear-gradient(135deg,#16a34a,#15803d); color: #fff; animation: chat-pulse 2s infinite; }
+
+@keyframes chat-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(22,163,74,0.4); }
+  50%       { box-shadow: 0 0 0 5px rgba(22,163,74,0); }
+}
+
+/* چت کارشناس↔کارگاه — نارنجی */
+.db-act-workshop     { background: #fff7ed; color: #ea580c; position: relative; }
+.db-act-workshop:hover { background: #ea580c; color: #fff; }
+.db-act-workshop.has-unread { background: linear-gradient(135deg,#ea580c,#c2410c); color: #fff; animation: workshop-pulse 2s infinite; }
+
+@keyframes workshop-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(234,88,12,0.4); }
+  50%       { box-shadow: 0 0 0 5px rgba(234,88,12,0); }
+}
+
+.db-unread-badge {
+  position: absolute;
+  top: -5px; left: -5px;
+  min-width: 17px; height: 17px;
+  background: #ef4444; color: #fff;
+  border-radius: 10px;
+  font-size: 0.65rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 4px;
+  border: 2px solid #fff;
+  line-height: 1;
+}
 
 /* ── Mobile cards ─────────────────────────────────── */
 .db-mobile-list { display: none; }
