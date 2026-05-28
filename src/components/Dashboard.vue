@@ -17,6 +17,14 @@
           <i class="pi pi-plus-circle"></i>
           <span>سفارش جدید</span>
         </div>
+        <div class="db-nav-item" @click="isAddressVisible = true" v-if="!isExpert">
+          <i class="pi pi-map-marker"></i>
+          <span>آدرس‌های من</span>
+        </div>
+        <div class="db-nav-item" @click="isPasswordVisible = true">
+          <i class="pi pi-lock"></i>
+          <span>تغییر رمز</span>
+        </div>
       </nav>
 
       <div class="db-sidebar-footer">
@@ -43,6 +51,12 @@
           <span class="db-logo-text">OrthoAI</span>
         </div>
         <div class="db-mobile-header-actions">
+          <button v-if="!isExpert" class="db-mobile-icon-btn" @click="isAddressVisible = true" v-tooltip.bottom="'آدرس‌های من'">
+            <i class="pi pi-map-marker"></i>
+          </button>
+          <button class="db-mobile-icon-btn" @click="isPasswordVisible = true" v-tooltip.bottom="'تغییر رمز'">
+            <i class="pi pi-lock"></i>
+          </button>
           <div class="db-avatar sm">{{ userInitials }}</div>
           <button class="db-logout-btn" @click="logout">
             <i class="pi pi-sign-out"></i>
@@ -286,6 +300,9 @@
       :segment="chatSegment"
       @update:visible="onChatClose"
     />
+
+    <AddressDialog v-model:visible="isAddressVisible" />
+    <ChangePasswordDialog v-model="isPasswordVisible" />
   </div>
 </template>
 
@@ -299,9 +316,13 @@ import { useToast } from 'primevue/usetoast'
 import OrderDialog from '@/dialogs/OrderDialog.vue'
 import OrderTimelineDialog from '@/dialogs/OrderTimelineDialog.vue'
 import ChatDialog from '@/dialogs/ChatDialog.vue'
+import AddressDialog from '@/dialogs/AddressDialog.vue'
+import ChangePasswordDialog from '@/dialogs/ChangePasswordDialog.vue'
 
 // ── dialog state ──────────────────────────────────────
 const isOrderDialogVisible = ref(false)
+const isAddressVisible  = ref(false)
+const isPasswordVisible = ref(false)
 const selectedOrderId = ref(null)
 const selectedOrderStatus = ref(null)
 const isEditMode = ref(false)
@@ -577,6 +598,16 @@ onUnmounted(() => { if (pollTimer) clearInterval(pollTimer) })
   flex-shrink: 0;
 }
 .db-logout-btn:hover { background: #ef44441a; }
+
+.db-mobile-icon-btn {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: rgba(99,102,241,0.15); border: none;
+  color: #a5b4fc; font-size: 0.9rem;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+.db-mobile-icon-btn:hover { background: rgba(99,102,241,0.3); }
 
 /* ══ Main ══════════════════════════════════════════════ */
 .db-main {

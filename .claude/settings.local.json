@@ -5,7 +5,14 @@
       "Bash(Select-Object FullName)",
       "Bash(find \"D:\\\\DotNet.PRJ\\\\gps-tracker\\\\map-app\" -type f \\\\\\( -name \"*.vue\" -o -name \"*.js\" -o -name \"*.ts\" -o -name \"*.json\" \\\\\\) | head -40)",
       "Bash(find \"D:\\\\DotNet.PRJ\\\\gps-tracker\\\\arvandgp\\\\arvandGP\" -type f -name \"*.csproj\" -o -name \"*.sln\" | head -20)",
-      "Bash(xargs grep -l \"lastPositionTime\\\\|alarms\\\\|sensors\")"
+      "Bash(xargs grep -l \"lastPositionTime\\\\|alarms\\\\|sensors\")",
+      "PowerShell(New-Item -ItemType Directory -Force \"D:\\\\DotNet.PRJ\\\\FootMeasurementApi\\\\Models\")",
+      "PowerShell(New-Item -ItemType Directory -Force \"D:\\\\DotNet.PRJ\\\\FootMeasurementApi\\\\Services\")",
+      "PowerShell(New-Item -ItemType Directory -Force \"D:\\\\DotNet.PRJ\\\\FootMeasurementApi\\\\Controllers\")",
+      "PowerShell(Get-ChildItem -Recurse \"D:\\\\DotNet.PRJ\\\\FootMeasurementApi\" | Where-Object {!$_.PSIsContainer} | Select-Object FullName)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(dotnet build *)"
     ]
   }
 }

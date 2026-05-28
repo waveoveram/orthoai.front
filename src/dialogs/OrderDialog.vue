@@ -38,11 +38,31 @@
     <!-- ══ Camera mode ════════════════════════════════════ -->
     <div v-if="cameraMode" class="od-camera">
       <video ref="videoPlayer" autoplay playsinline class="od-video" @loadedmetadata="onVideoReady"></video>
-      <div class="od-camera-overlay">
+
+      <!-- راهنمای موقعیت پا -->
+      <div class="od-camera-overlay" v-show="!photoUploading">
         <img :src="`/img/${activeOverlay}.png`" class="od-overlay-img" />
         <span class="od-overlay-label">{{ getActiveLabel() }}</span>
       </div>
-      <div class="od-camera-bar">
+
+      <!-- ── Overlay آپلود ── -->
+      <Transition name="od-upload-fade">
+        <div v-if="photoUploading" class="od-upload-overlay">
+          <div class="od-upload-card">
+            <div class="od-upload-ring">
+              <div class="od-upload-spinner"></div>
+              <i class="pi pi-cloud-upload od-upload-icon"></i>
+            </div>
+            <span class="od-upload-title">در حال ثبت تصویر…</span>
+            <span class="od-upload-sub">لطفاً صبر کنید</span>
+            <div class="od-upload-dots">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+        </div>
+      </Transition>
+
+      <div class="od-camera-bar" v-show="!photoUploading">
         <button type="button" class="od-cam-btn od-cam-cancel" @click="stopCamera">
           <i class="pi pi-times"></i>
         </button>
@@ -173,6 +193,15 @@
               <div class="od-expert-bar">
                 <button type="button" class="od-ebar-btn view" @click="openImageFullscreen(form[slot.key])">
                   <i class="pi pi-eye"></i>
+                </button>
+                <button
+                  v-if="slot.key === 'imgTopView' && form[slot.key]"
+                  type="button"
+                  class="od-ebar-btn measure"
+                  @click="isFootMeasureVisible = true"
+                  v-tooltip="'اندازه‌گیری طول و عرض کف پا'"
+                >
+                  <i class="pi pi-arrows-h"></i>
                 </button>
                 <template v-if="!isOrderLocked">
                   <Button
@@ -315,7 +344,48 @@
         </div>
       </div>
 
-      <!-- ── Section 4: نظریه کارشناسی (فقط expert) ── -->
+      <!-- ── Section 4: آدرس تحویل (فقط مشتری) ────────── -->
+      <div v-if="!isExpert" class="od-section">
+        <div class="od-section-head">
+          <div class="od-section-icon orange"><i class="pi pi-map-marker"></i></div>
+          <span class="od-section-title">آدرس تحویل</span>
+          <span class="od-section-hint">اختیاری</span>
+        </div>
+        <div class="od-addr-body">
+          <div v-if="customerAddresses.length === 0" class="od-addr-empty">
+            <i class="pi pi-map-marker"></i>
+            <span>هنوز آدرسی ثبت نکرده‌اید. از بخش «آدرس‌های من» آدرس اضافه کنید.</span>
+          </div>
+          <div v-else class="od-addr-list">
+            <label
+              v-for="addr in customerAddresses"
+              :key="addr.id"
+              class="od-addr-card"
+              :class="{ selected: form.deliveryAddressId === addr.id }"
+            >
+              <input
+                type="radio"
+                :value="addr.id"
+                v-model="form.deliveryAddressId"
+                :disabled="!canCustomerEdit"
+                class="od-addr-radio"
+              />
+              <div class="od-addr-info">
+                <span class="od-addr-title">{{ addr.title }}</span>
+                <span class="od-addr-recipient">{{ addr.recipient_name }} — {{ addr.phone }}</span>
+                <span class="od-addr-text">
+                  {{ addr.province }}، {{ addr.city_village
+                  }}<template v-if="addr.street">، {{ addr.street }}</template
+                  ><template v-if="addr.plaque">، پ {{ addr.plaque }}</template
+                  ><template v-if="addr.postal_code"> — کد پستی: {{ addr.postal_code }}</template>
+                </span>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Section 5: نظریه کارشناسی (فقط expert) ── -->
       <div v-if="isExpert" class="od-section od-expert-section">
         <div class="od-section-head">
           <div class="od-section-icon indigo"><i class="pi pi-comment"></i></div>
@@ -478,14 +548,73 @@
     v-model:visible="isTechDialogVisible"
     :order-id="activeOrderId"
     :order-status="currentOrderStatus"
+    :measurement="lastMeasurement"
+    :image-url="getFileUrl(form.imgTopView)"
+    @measured="onFootMeasured"
     @sent-to-workshop="onSentToWorkshop"
+  />
+
+  <!-- ══ Foot measurement dialog ══════════════════════════ -->
+  <FootMeasurementDialog
+    v-model="isFootMeasureVisible"
+    :image-url="getFileUrl(form.imgTopView)"
+    :order-id="String(activeOrderId || '')"
+    @measured="onFootMeasured"
   />
 
   <!-- ══ Fullscreen viewer ══════════════════════════════ -->
   <Teleport to="body">
-    <div v-if="fullscreenImage" class="od-fullscreen" @click="fullscreenImage = null">
-      <button class="od-fs-close" @click="fullscreenImage = null"><i class="pi pi-times"></i></button>
-      <img :src="fullscreenImage" class="od-fs-img" @click.stop />
+    <div
+      v-if="fullscreenImage"
+      class="od-fullscreen"
+      @keydown.esc="closeFsViewer"
+      tabindex="0"
+    >
+      <!-- ── نوار ابزار ── -->
+      <div class="od-fs-toolbar" @click.stop>
+        <button class="od-fs-tb-btn" @click="fsZoomOut" title="کوچک‌تر"><i class="pi pi-search-minus"></i></button>
+        <span class="od-fs-zoom-pct">{{ Math.round(fsZoom * 100) }}%</span>
+        <button class="od-fs-tb-btn" @click="fsZoomIn"  title="بزرگ‌تر"><i class="pi pi-search-plus"></i></button>
+        <div class="od-fs-sep"></div>
+        <button class="od-fs-tb-btn" @click="fsFit" title="اندازه واقعی"><i class="pi pi-expand"></i></button>
+        <div class="od-fs-sep"></div>
+        <button class="od-fs-tb-btn close" @click="closeFsViewer" title="بستن"><i class="pi pi-times"></i></button>
+      </div>
+
+      <!-- ── ناحیه تصویر ── -->
+      <div
+        class="od-fs-viewport"
+        :style="{ cursor: fsDragging ? 'grabbing' : fsZoom > 1 ? 'grab' : 'zoom-in' }"
+        @wheel.prevent="onFsWheel"
+        @mousedown.prevent="onFsMouseDown"
+        @mousemove="onFsMouseMove"
+        @mouseup="onFsMouseUp"
+        @mouseleave="onFsMouseUp"
+        @dblclick="fsFit"
+        @touchstart.passive="onFsTouchStart"
+        @touchmove.prevent="onFsTouchMove"
+        @touchend.passive="onFsTouchEnd"
+        @click.self="closeFsViewer"
+      >
+        <img
+          :src="fullscreenImage"
+          class="od-fs-img"
+          :style="{
+            transform: `translate(${fsPanX}px, ${fsPanY}px) scale(${fsZoom})`,
+            transition: fsDragging ? 'none' : 'transform 0.12s ease',
+          }"
+          draggable="false"
+          @click.stop
+        />
+      </div>
+
+      <!-- راهنما -->
+      <div class="od-fs-hint">
+        <span>اسکرول: زوم</span>
+        <span>درگ: جابجایی</span>
+        <span>دابل‌کلیک: بازنشانی</span>
+        <span>ESC: بستن</span>
+      </div>
     </div>
   </Teleport>
 </template>
@@ -498,6 +627,7 @@ import { useConfirm } from 'primevue/useconfirm';
 import PersianDatePicker from 'vue3-persian-datetime-picker';
 import ChatComponent from '@/components/Chat.vue';
 import TechnicalDetailsDialog from '@/dialogs/TechnicalDetailsDialog.vue';
+import FootMeasurementDialog from '@/dialogs/FootMeasurementDialog.vue';
 
 // پراپ جدید isExpert اضافه شد
 const props = defineProps({
@@ -527,6 +657,20 @@ const showChat = ref(false);
 const chatSegment = ref('Customer_Expert');
 const isTechDialogVisible = ref(false);
 const openTechnicalDialog = () => { isTechDialogVisible.value = true; };
+
+const isFootMeasureVisible = ref(false);
+const lastMeasurement = ref(null);   // آخرین نتیجه اندازه‌گیری پا
+
+const onFootMeasured = ({ lengthCm, widthCm }) => {
+  // ذخیره برای انتقال خودکار به جزئیات فنی
+  lastMeasurement.value = { lengthCm, widthCm };
+  toast.add({
+    severity: 'success',
+    summary: 'اندازه‌گیری انجام شد',
+    detail: `طول: ${lengthCm.toFixed(1)} سانتی‌متر  |  عرض: ${widthCm.toFixed(1)} سانتی‌متر`,
+    life: 4000
+  });
+};
 
 // وقتی سفارش به کارگاه ارسال شد → وضعیت محلی را آپدیت کن + داشبورد را رفرش کن
 const onSentToWorkshop = () => {
@@ -642,7 +786,20 @@ const photoCanvas = ref(null);
 const activeSlot = ref(null);
 const activeOverlay = ref('');
 const isVideoReady = ref(false);
+const photoUploading = ref(false);  // نمایش overlay هنگام آپلود
 const fullscreenImage = ref(null);
+
+// ── Fullscreen viewer: zoom + pan state ──────────────────────────────────
+const fsZoom  = ref(1)
+const fsPanX  = ref(0)
+const fsPanY  = ref(0)
+const fsDragging = ref(false)
+let _fsDragStartX = 0, _fsDragStartY = 0
+let _fsPanStartX  = 0, _fsPanStartY  = 0
+// touch
+let _fsTouchDist  = 0
+let _fsTouchPanX  = 0, _fsTouchPanY  = 0
+let _fsTouchStartX = 0, _fsTouchStartY = 0
 
 const isRecordingAudio = ref(false);
 const audioRecorder = ref(null);
@@ -650,22 +807,26 @@ const audioChunks = ref([]);
 const videoInput = ref(null);
 
 const photoSlots = [
-  { key: 'imgFrontView', label: 'نمای روبرو', overlay: 'front' },
-  { key: 'imgBackView', label: 'نمای پشت', overlay: 'back' },
-  { key: 'imgRightInnerSide', label: 'جانبی داخلی راست', overlay: 'right-inside' },
-  { key: 'imgLeftInnerSide', label: 'جانبی داخلی چپ', overlay: 'left-inside' },
-  { key: 'imgRightSole', label: 'کف پای راست', overlay: 'right-sole' },
-  { key: 'imgLeftSole', label: 'کف پای چپ', overlay: 'left-sole' }
+  { key: 'imgFrontView',     label: 'نمای روبرو',        overlay: 'front' },
+  { key: 'imgBackView',      label: 'نمای پشت',          overlay: 'back' },
+  { key: 'imgRightInnerSide',label: 'جانبی داخلی راست', overlay: 'right-inside' },
+  { key: 'imgLeftInnerSide', label: 'جانبی داخلی چپ',  overlay: 'left-inside' },
+  { key: 'imgRightSole',     label: 'کف پای راست',       overlay: 'right-sole' },
+  { key: 'imgLeftSole',      label: 'کف پای چپ',         overlay: 'left-sole' },
+  { key: 'imgShoeInsole',    label: 'کفی کفش فعلی',      overlay: 'sole' },
+  { key: 'imgTopView',       label: 'عکس از بالا',        overlay: 'top' },
 ];
 
 // نگاشت کلید عکس به فیلد وضعیت در دیتابیس
 const statusFieldMapping = {
-  'imgFrontView': 'status_img_front',
-  'imgBackView': 'status_img_back',
+  'imgFrontView':      'status_img_front',
+  'imgBackView':       'status_img_back',
   'imgRightInnerSide': 'status_img_r_inner',
-  'imgLeftInnerSide': 'status_img_l_inner',
-  'imgRightSole': 'status_img_r_sole',
-  'imgLeftSole': 'status_img_l_sole'
+  'imgLeftInnerSide':  'status_img_l_inner',
+  'imgRightSole':      'status_img_r_sole',
+  'imgLeftSole':       'status_img_l_sole',
+  'imgShoeInsole':     'status_img_shoe_insole',
+  'imgTopView':        'status_img_top_view',
 };
 
 const updateUserRoleFromToken = () => {
@@ -707,10 +868,13 @@ const initialFormState = () => ({
   imgLeftInnerSide: '',
   imgRightSole: '',
   imgLeftSole: '',
+  imgShoeInsole: '',
+  imgTopView: '',
   description: '',
   attachmentFile: null,
   attachmentAudio: null,
   attachmentVideo: null,
+  deliveryAddressId: null,
   // فیلدهای کارشناسی
   status_img_front: 'Pending',
   status_img_back: 'Pending',
@@ -718,10 +882,25 @@ const initialFormState = () => ({
   status_img_l_inner: 'Pending',
   status_img_r_sole: 'Pending',
   status_img_l_sole: 'Pending',
+  status_img_shoe_insole: 'Pending',
+  status_img_top_view: 'Pending',
   expert_notes: ''
 });
 
 const form = reactive(initialFormState());
+
+// ── Delivery Addresses ────────────────────────────────────
+const customerAddresses = ref([]);
+
+const fetchCustomerAddresses = async () => {
+  if (currentUserRole.value === 'Expert' || currentUserRole.value === 'Admin') return;
+  try {
+    const token = localStorage.getItem('token');
+    const res = await api.get('/address', { headers: { Authorization: `Bearer ${token}` } });
+    customerAddresses.value = res.data || [];
+  } catch { customerAddresses.value = []; }
+};
+// ─────────────────────────────────────────────────────────
 
 // ── Draft Order ──────────────────────────────────────────
 // آی‌دی پیش‌نویس سفارش جدید (بلافاصله پس از باز کردن دیالوگ ساخته می‌شود)
@@ -787,13 +966,82 @@ const openFile = (path) => {
 const openImageFullscreen = (path) => {
   if (!path) return;
   fullscreenImage.value = getFileUrl(path);
+  fsZoom.value = 1; fsPanX.value = 0; fsPanY.value = 0;
 };
+
+function closeFsViewer() { fullscreenImage.value = null }
+
+// فوکوس خودکار برای ESC key
+watch(fullscreenImage, async (val) => {
+  if (!val) return
+  await nextTick()
+  document.querySelector('.od-fullscreen')?.focus()
+})
+
+function _fsApplyZoom(factor, originX = 0, originY = 0) {
+  const newZoom = Math.max(0.5, Math.min(12, fsZoom.value * factor))
+  // زوم به سمت نقطه مکان‌نما (originX/Y نسبت به مرکز viewport)
+  fsPanX.value = originX - (originX - fsPanX.value) * (newZoom / fsZoom.value)
+  fsPanY.value = originY - (originY - fsPanY.value) * (newZoom / fsZoom.value)
+  fsZoom.value = newZoom
+}
+
+function onFsWheel(e) {
+  const rect = e.currentTarget.getBoundingClientRect()
+  const ox = e.clientX - rect.left - rect.width  / 2
+  const oy = e.clientY - rect.top  - rect.height / 2
+  _fsApplyZoom(e.deltaY < 0 ? 1.14 : 0.88, ox, oy)
+}
+
+function fsZoomIn()  { _fsApplyZoom(1.25) }
+function fsZoomOut() { _fsApplyZoom(0.8)  }
+function fsFit()     { fsZoom.value = 1; fsPanX.value = 0; fsPanY.value = 0 }
+
+function onFsMouseDown(e) {
+  if (e.button !== 0) return
+  fsDragging.value = true
+  _fsDragStartX = e.clientX; _fsDragStartY = e.clientY
+  _fsPanStartX  = fsPanX.value; _fsPanStartY = fsPanY.value
+}
+function onFsMouseMove(e) {
+  if (!fsDragging.value) return
+  fsPanX.value = _fsPanStartX + (e.clientX - _fsDragStartX)
+  fsPanY.value = _fsPanStartY + (e.clientY - _fsDragStartY)
+}
+function onFsMouseUp() { fsDragging.value = false }
+
+// ── Touch (pinch + pan) ───────────────────────────────────────────────────
+function _getTouchDist(t) {
+  return Math.hypot(t[1].clientX - t[0].clientX, t[1].clientY - t[0].clientY)
+}
+function onFsTouchStart(e) {
+  if (e.touches.length === 2) {
+    _fsTouchDist = _getTouchDist(e.touches)
+    _fsTouchPanX = fsPanX.value; _fsTouchPanY = fsPanY.value
+  } else if (e.touches.length === 1) {
+    _fsTouchStartX = e.touches[0].clientX; _fsTouchStartY = e.touches[0].clientY
+    _fsTouchPanX   = fsPanX.value;         _fsTouchPanY   = fsPanY.value
+  }
+}
+function onFsTouchMove(e) {
+  if (e.touches.length === 2) {
+    const d = _getTouchDist(e.touches)
+    if (_fsTouchDist > 0) _fsApplyZoom(d / _fsTouchDist)
+    _fsTouchDist = d
+  } else if (e.touches.length === 1) {
+    fsPanX.value = _fsTouchPanX + (e.touches[0].clientX - _fsTouchStartX)
+    fsPanY.value = _fsTouchPanY + (e.touches[0].clientY - _fsTouchStartY)
+  }
+}
+function onFsTouchEnd(e) {
+  if (e.touches.length < 2) _fsTouchDist = 0
+}
 
 // ================= منطق کارشناس (وضعیت عکس‌ها) =================
 const isImageApproved = (slotKey) => form[statusFieldMapping[slotKey]] === 'Approved';
 const isImageRejected = (slotKey) => form[statusFieldMapping[slotKey]] === 'Rejected';
 
-// تایید نهایی فقط وقتی همه ۶ عکس Approved باشند ممکن است
+// تایید نهایی فقط وقتی همه ۸ عکس Approved باشند ممکن است
 const allImagesApproved = computed(() =>
   Object.values(statusFieldMapping).every(field => form[field] === 'Approved')
 );
@@ -901,7 +1149,7 @@ const startCamera = async (slot) => {
 
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
+      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 960 } },
       audio: false
     });
     setTimeout(() => {
@@ -930,12 +1178,18 @@ const capturePhoto = () => {
   const video = videoPlayer.value;
   const canvas = photoCanvas.value;
   const ctx = canvas.getContext('2d');
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
+
+  // ── resize قبل از encode: حداکثر 1280px عرض ──────────────────
+  // کیفیت کافی برای اندازه‌گیری و بررسی کارشناس — حجم فایل ~400KB به‌جای ~3MB
+  const MAX_W = 1280;
+  const scale = video.videoWidth > MAX_W ? MAX_W / video.videoWidth : 1;
+  canvas.width  = Math.round(video.videoWidth  * scale);
+  canvas.height = Math.round(video.videoHeight * scale);
   ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
+  photoUploading.value = true;
   canvas.toBlob(async (blob) => {
-    if (!blob) return;
+    if (!blob) { photoUploading.value = false; return; }
     try {
       const fd = new FormData();
       fd.append('file', blob, 'capture.jpg');
@@ -949,9 +1203,10 @@ const capturePhoto = () => {
     } catch (err) {
       toast.add({ severity: 'error', summary: 'خطای آپلود', detail: 'مشکلی در ذخیره تصویر پیش آمد.', life: 4000 });
     } finally {
+      photoUploading.value = false;
       stopCamera();
     }
-  }, 'image/jpeg', 0.9);
+  }, 'image/jpeg', 0.78);
 };
 
 const getActiveLabel = () => photoSlots.find(s => s.key === activeSlot.value)?.label;
@@ -1138,6 +1393,8 @@ const loadOrder = async () => {
     form.imgLeftInnerSide = getFileUrl(orderData.imgLeftInnerSide ?? orderData.img_left_inner_side);
     form.imgRightSole = getFileUrl(orderData.imgRightSole ?? orderData.img_right_sole);
     form.imgLeftSole = getFileUrl(orderData.imgLeftSole ?? orderData.img_left_sole);
+    form.imgShoeInsole = getFileUrl(orderData.imgShoeInsole ?? orderData.img_shoe_insole);
+    form.imgTopView = getFileUrl(orderData.imgTopView ?? orderData.img_top_view);
 
     // ۳. بارگذاری مستندات و فایل‌های ضمیمه ارزیابی
     form.attachmentFile = getFileUrl(orderData.attachmentFile ?? orderData.attachment_file);
@@ -1149,10 +1406,12 @@ const loadOrder = async () => {
     form.status_img_back   = orderData.status_img_back   ?? orderData.statusImgBack   ?? 'Pending';
     form.status_img_r_inner = orderData.status_img_r_inner ?? orderData.statusImgRInner ?? 'Pending';
     form.status_img_l_inner = orderData.status_img_l_inner ?? orderData.statusImgLInner ?? 'Pending';
-    form.status_img_r_sole = orderData.status_img_r_sole ?? orderData.statusImgRSole  ?? 'Pending';
-    form.status_img_l_sole = orderData.status_img_l_sole ?? orderData.statusImgLSole  ?? 'Pending';
+    form.status_img_r_sole      = orderData.status_img_r_sole       ?? orderData.statusImgRSole      ?? 'Pending';
+    form.status_img_l_sole      = orderData.status_img_l_sole       ?? orderData.statusImgLSole      ?? 'Pending';
+    form.status_img_shoe_insole = orderData.status_img_shoe_insole  ?? orderData.statusImgShoeInsole ?? 'Pending';
+    form.status_img_top_view    = orderData.status_img_top_view     ?? orderData.statusImgTopView    ?? 'Pending';
     form.expert_notes = orderData.expertNotes ?? orderData.expert_notes ?? '';
-
+    form.deliveryAddressId = orderData.deliveryAddressId ?? orderData.delivery_address_id ?? null;
 
     currentOrderStatus.value =
       orderData.currentStatus   ??
@@ -1179,6 +1438,7 @@ const loadOrder = async () => {
 
 watch(() => props.visible, async (newVal) => {
   if (newVal) {
+    fetchCustomerAddresses();
     if (props.isEdit || props.isExpert || props.orderId) {
       loadOrder();
     } else {
@@ -1292,6 +1552,79 @@ watch(() => props.visible, async (newVal) => {
 .od-cam-capture { width: 72px; height: 72px; background: rgba(99,102,241,0.95); color: #fff; font-size: 1.4rem; }
 .od-cam-capture:disabled { opacity: 0.4; cursor: not-allowed; }
 
+/* ── Upload overlay ── */
+.od-upload-overlay {
+  position: absolute; inset: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.od-upload-card {
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  padding: 36px 48px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(99,102,241,0.35);
+  border-radius: 20px;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6), 0 0 0 1px rgba(99,102,241,0.15);
+}
+/* حلقه اسپینر CSS */
+.od-upload-ring {
+  position: relative; width: 72px; height: 72px;
+}
+.od-upload-spinner {
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  border: 4px solid rgba(99,102,241,0.15);
+  border-top-color: #6366f1;
+  border-right-color: #8b5cf6;
+  animation: od-ring-spin 0.9s linear infinite;
+}
+@keyframes od-ring-spin {
+  to { transform: rotate(360deg); }
+}
+.od-upload-icon {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.55rem; color: #a5b4fc;
+  animation: od-icon-pulse 1.6s ease-in-out infinite;
+}
+@keyframes od-icon-pulse {
+  0%, 100% { opacity: 1;   transform: scale(1);    }
+  50%       { opacity: 0.6; transform: scale(0.88); }
+}
+.od-upload-title {
+  font-size: 1rem; font-weight: 700;
+  color: #e2e8f0; font-family: 'Vazirmatn', sans-serif;
+  letter-spacing: 0.01em;
+}
+.od-upload-sub {
+  font-size: 0.78rem; color: #64748b;
+  font-family: 'Vazirmatn', sans-serif;
+  margin-top: -8px;
+}
+/* نقاط متحرک */
+.od-upload-dots {
+  display: flex; gap: 6px; align-items: center;
+}
+.od-upload-dots span {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #6366f1;
+  animation: od-dot-bounce 1.2s ease-in-out infinite;
+}
+.od-upload-dots span:nth-child(2) { animation-delay: 0.2s; background: #8b5cf6; }
+.od-upload-dots span:nth-child(3) { animation-delay: 0.4s; background: #a78bfa; }
+@keyframes od-dot-bounce {
+  0%, 80%, 100% { transform: scale(0.7); opacity: 0.5; }
+  40%            { transform: scale(1);   opacity: 1; }
+}
+
+/* ── Transition ── */
+.od-upload-fade-enter-active { transition: opacity 0.2s ease, transform 0.2s ease; }
+.od-upload-fade-leave-active { transition: opacity 0.25s ease, transform 0.25s ease; }
+.od-upload-fade-enter-from  { opacity: 0; transform: scale(0.94); }
+.od-upload-fade-leave-to    { opacity: 0; transform: scale(0.96); }
+
 /* ══ Form ════════════════════════════════════════════════ */
 .od-form {
   display: flex; flex-direction: column;
@@ -1329,6 +1662,7 @@ watch(() => props.visible, async (newVal) => {
 .od-section-icon.violet { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
 .od-section-icon.teal   { background: linear-gradient(135deg, #14b8a6, #0d9488); }
 .od-section-icon.indigo { background: linear-gradient(135deg, #6366f1, #4f46e5); }
+.od-section-icon.orange { background: linear-gradient(135deg, #f59e0b, #d97706); }
 
 .od-section-title {
   font-size: 0.92rem; font-weight: 700; color: #0f172a;
@@ -1528,7 +1862,8 @@ watch(() => props.visible, async (newVal) => {
   cursor: pointer; display: flex; align-items: center; justify-content: center;
   font-size: 0.78rem; transition: transform 0.15s;
 }
-.od-ebar-btn.view { background: rgba(59,130,246,0.85); color: #fff; }
+.od-ebar-btn.view    { background: rgba(59,130,246,0.85); color: #fff; }
+.od-ebar-btn.measure { background: rgba(245,158,11,0.85); color: #fff; }
 .od-ebar-btn:hover { transform: scale(1.1); }
 
 /* ── Media section ──────────────────────────────────── */
@@ -1606,6 +1941,30 @@ watch(() => props.visible, async (newVal) => {
   border-radius: 6px; background: #f1f5f9;
   display: block; width: 100%;
 }
+
+/* ── Delivery address section ───────────────────────── */
+.od-addr-body { padding: 1rem 1.2rem; }
+.od-addr-empty {
+  display: flex; align-items: center; gap: 10px;
+  color: #94a3b8; font-size: 0.84rem; padding: 0.4rem 0;
+}
+.od-addr-empty .pi { font-size: 1.1rem; flex-shrink: 0; }
+.od-addr-list { display: flex; flex-direction: column; gap: 8px; }
+.od-addr-card {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 11px 14px;
+  border: 1.5px solid #e2e8f0; border-radius: 10px;
+  background: #f8fafc; cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  user-select: none;
+}
+.od-addr-card:hover { border-color: #a5b4fc; background: #eef2ff; }
+.od-addr-card.selected { border-color: #6366f1; background: #eef2ff; }
+.od-addr-radio { margin-top: 3px; flex-shrink: 0; accent-color: #6366f1; cursor: pointer; }
+.od-addr-info { display: flex; flex-direction: column; gap: 3px; }
+.od-addr-title { font-size: 0.88rem; font-weight: 700; color: #0f172a; }
+.od-addr-recipient { font-size: 0.8rem; color: #6366f1; }
+.od-addr-text { font-size: 0.78rem; color: #64748b; line-height: 1.5; }
 
 /* ── Expert section ─────────────────────────────────── */
 .od-expert-section { background: #0f172a; border-color: #1e293b; }
@@ -1904,25 +2263,70 @@ watch(() => props.visible, async (newVal) => {
 
 /* ══ Fullscreen viewer ══════════════════════════════════ */
 .od-fullscreen {
-  position: fixed; inset: 0;
-  background: rgba(0,0,0,0.92); z-index: 9999;
-  display: flex; align-items: center; justify-content: center;
-  cursor: zoom-out; animation: od-fade-in 0.2s ease;
+  position: fixed; inset: 0; z-index: 9999;
+  background: rgba(0,0,0,0.95);
+  display: flex; flex-direction: column;
+  animation: od-fade-in 0.18s ease;
+  outline: none;
 }
 @keyframes od-fade-in { from { opacity: 0; } to { opacity: 1; } }
 
-.od-fs-img {
-  max-width: 92vw; max-height: 92vh;
-  object-fit: contain; border-radius: 8px;
-  cursor: default; box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+/* ── نوار ابزار ── */
+.od-fs-toolbar {
+  display: flex; align-items: center; gap: 6px;
+  padding: 10px 16px;
+  background: rgba(15,23,42,0.85);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  flex-shrink: 0; z-index: 10;
 }
-.od-fs-close {
-  position: absolute; top: 20px; left: 20px;
-  width: 42px; height: 42px; border-radius: 50%;
-  background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
-  color: #fff; font-size: 16px; cursor: pointer;
+.od-fs-tb-btn {
+  width: 36px; height: 36px; border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(255,255,255,0.08);
+  color: #e2e8f0; font-size: 0.9rem; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
-  transition: background 0.15s; z-index: 10;
+  transition: all 0.15s;
 }
-.od-fs-close:hover { background: rgba(239,68,68,0.7); }
+.od-fs-tb-btn:hover  { background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.3); }
+.od-fs-tb-btn.close:hover { background: rgba(239,68,68,0.6); border-color: #ef4444; }
+.od-fs-zoom-pct {
+  min-width: 52px; text-align: center;
+  font-size: 0.82rem; font-weight: 700;
+  color: #94a3b8; font-family: 'Courier New', monospace;
+}
+.od-fs-sep {
+  width: 1px; height: 24px;
+  background: rgba(255,255,255,0.12); margin: 0 4px;
+}
+
+/* ── ناحیه تصویر (پر کردن باقی‌مانده ارتفاع) ── */
+.od-fs-viewport {
+  flex: 1; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+  user-select: none; -webkit-user-select: none;
+}
+.od-fs-img {
+  max-width: 92vw; max-height: calc(100vh - 110px);
+  object-fit: contain; border-radius: 6px;
+  box-shadow: 0 12px 48px rgba(0,0,0,0.7);
+  transform-origin: center center;
+  pointer-events: none;   /* کلیک روی عکس به viewport پاس داده می‌شود */
+  will-change: transform;
+}
+
+/* ── راهنمای پایین ── */
+.od-fs-hint {
+  display: flex; align-items: center; justify-content: center;
+  gap: 20px; padding: 7px 16px;
+  background: rgba(15,23,42,0.7);
+  backdrop-filter: blur(4px);
+  border-top: 1px solid rgba(255,255,255,0.06);
+  flex-shrink: 0;
+}
+.od-fs-hint span {
+  font-size: 0.68rem; color: #475569;
+  font-family: 'Vazirmatn', sans-serif;
+}
 </style>

@@ -48,18 +48,38 @@
 
       <!-- ── اندازه پا ───────────────────────────────────── -->
       <fieldset class="tech-group" :class="{ 'readonly-group': isReadOnly }">
-        <legend><i class="pi pi-arrows-h"></i> اندازه پا</legend>
+        <legend>
+          <i class="pi pi-arrows-h"></i> اندازه پا
+          <span v-if="lastLocalMeasurement" class="tech-measure-badge">
+            <i class="pi pi-check-circle"></i> از اندازه‌گیری دیجیتال
+          </span>
+        </legend>
         <div class="tech-grid-2">
           <div class="tech-field">
             <label>طول پا <span class="unit">(cm)</span></label>
             <InputNumber v-model="form.footLength" :minFractionDigits="1" :maxFractionDigits="2"
-              placeholder="0.00" class="w-full" :disabled="isReadOnly" />
+              placeholder="0.00" class="w-full" :disabled="isReadOnly"
+              :class="{ 'tech-field-measured': !!lastLocalMeasurement }" />
           </div>
           <div class="tech-field">
             <label>عرض پا <span class="unit">(cm)</span></label>
             <InputNumber v-model="form.footWidth" :minFractionDigits="1" :maxFractionDigits="2"
-              placeholder="0.00" class="w-full" :disabled="isReadOnly" />
+              placeholder="0.00" class="w-full" :disabled="isReadOnly"
+              :class="{ 'tech-field-measured': !!lastLocalMeasurement }" />
           </div>
+        </div>
+
+        <!-- دکمه باز کردن اندازه‌گیری دیجیتال -->
+        <div v-if="!isReadOnly && imageUrl" class="tech-measure-action">
+          <button type="button" class="tech-measure-btn" @click="openMeasureDialog">
+            <i class="pi pi-arrows-h"></i>
+            اندازه‌گیری دیجیتال پا
+          </button>
+          <span v-if="lastLocalMeasurement" class="tech-measure-hint">
+            طول: <strong>{{ lastLocalMeasurement.lengthCm.toFixed(1) }} cm</strong>
+            &nbsp;|&nbsp;
+            عرض: <strong>{{ lastLocalMeasurement.widthCm.toFixed(1) }} cm</strong>
+          </span>
         </div>
       </fieldset>
 
@@ -251,6 +271,14 @@
 
     </form>
   </Dialog>
+
+  <!-- ── دیالوگ اندازه‌گیری دیجیتال (nested) ── -->
+  <FootMeasurementDialog
+    v-model="isMeasureDialogVisible"
+    :image-url="imageUrl"
+    :order-id="String(orderId || '')"
+    @measured="onMeasured"
+  />
 </template>
 
 <script setup>
@@ -258,13 +286,16 @@ import { ref, computed, watch } from 'vue';
 import api from '@/services/api';
 import { useToast } from 'primevue/usetoast';
 import { useConfirm } from 'primevue/useconfirm';
+import FootMeasurementDialog from '@/dialogs/FootMeasurementDialog.vue';
 
 const props = defineProps({
   visible:     Boolean,
   orderId:     [String, Number],
-  orderStatus: { type: String, default: null },   // وضعیت جاری سفارش
+  orderStatus: { type: String, default: null },  // وضعیت جاری سفارش
+  measurement: { type: Object,  default: null }, // آخرین اندازه‌گیری از والد { lengthCm, widthCm }
+  imageUrl:    { type: String,  default: '' },   // آدرس عکس از بالا برای اندازه‌گیری
 });
-const emit = defineEmits(['update:visible', 'saved', 'sentToWorkshop']);
+const emit = defineEmits(['update:visible', 'saved', 'sentToWorkshop', 'measured']);
 
 const toast               = useToast();
 const confirm             = useConfirm();
@@ -272,6 +303,28 @@ const saving              = ref(false);
 const sendingToWorkshop   = ref(false);
 const detailsSaved        = ref(false);
 const orderSentToWorkshop = ref(false);
+
+// ── اندازه‌گیری دیجیتال ─────────────────────────────────────────────────
+const isMeasureDialogVisible = ref(false);
+// ترکیب آخرین اندازه‌گیری: از والد (props.measurement) یا از داخل این دیالوگ
+const lastLocalMeasurement   = ref(null);
+
+// وقتی والد measurement جدید می‌فرستد، local را هم آپدیت کن
+watch(() => props.measurement, (m) => { if (m) lastLocalMeasurement.value = m }, { immediate: true });
+
+function openMeasureDialog() {
+  isMeasureDialogVisible.value = true;
+}
+
+function onMeasured({ lengthCm, widthCm }) {
+  // آپدیت فوری فیلدهای فرم
+  form.value.footLength = lengthCm;
+  form.value.footWidth  = widthCm;
+  // کش local
+  lastLocalMeasurement.value = { lengthCm, widthCm };
+  // اطلاع به والد (OrderDialog) تا lastMeasurement آن هم آپدیت شود
+  emit('measured', { lengthCm, widthCm });
+}
 
 // فقط وقتی سفارش «تایید شده» یا «در بازبینی» است کارشناس می‌تواند ویرایش کند
 const isReadOnly = computed(() => {
@@ -308,14 +361,18 @@ watch(() => props.visible, async (val) => {
 
   detailsSaved.value        = false;
   orderSentToWorkshop.value = false;
+  // بازنشانی measurement local به مقدار پراپ فعلی
+  lastLocalMeasurement.value = props.measurement ?? null;
 
   try {
     const res = await api.get(`/order/technical/${props.orderId}`);
     if (res.data) {
       const d = res.data;
       form.value = {
-        footLength:      d.footLength      ?? null,
-        footWidth:       d.footWidth       ?? null,
+        // طول و عرض: اگر اندازه‌گیری انجام شده باشد آن را اولویت بده،
+        // در غیر این صورت مقدار ذخیره‌شده در DB را بارگذاری کن
+        footLength:      props.measurement?.lengthCm ?? d.footLength ?? null,
+        footWidth:       props.measurement?.widthCm  ?? d.footWidth  ?? null,
         rInnerHeelH:     d.rInnerHeelH     ?? null,
         rInnerToeH:      d.rInnerToeH      ?? null,
         rOuterHeelH:     d.rOuterHeelH     ?? null,
@@ -335,12 +392,25 @@ watch(() => props.visible, async (val) => {
       };
       detailsSaved.value = true;
     } else {
-      form.value = initForm();
+      form.value = {
+        ...initForm(),
+        // اگر DB خالی بود ولی اندازه‌گیری وجود دارد، آن را پیش‌پر کن
+        footLength: props.measurement?.lengthCm ?? null,
+        footWidth:  props.measurement?.widthCm  ?? null,
+      };
     }
   } catch {
     form.value = initForm();
   }
 });
+
+// بروزرسانی live از والد: وقتی کاربر محاسبه‌ای در OrderDialog انجام داد
+watch(() => props.measurement, (m) => {
+  if (!m || !props.visible || isReadOnly.value) return;
+  form.value.footLength      = m.lengthCm;
+  form.value.footWidth       = m.widthCm;
+  lastLocalMeasurement.value = m;
+}, { deep: true });
 
 // ذخیره مشخصات فنی (بدون بستن دیالوگ)
 const save = async () => {
@@ -483,6 +553,57 @@ const doSendToWorkshop = async () => {
 .readonly-group legend {
   background: #64748b !important;
 }
+
+/* ── badge اندازه‌گیری دیجیتال ── */
+.tech-measure-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin-right: 10px;
+  font-size: 0.7rem; font-weight: 500;
+  color: #4ade80;
+  background: rgba(74,222,128,0.12);
+  border: 1px solid rgba(74,222,128,0.3);
+  padding: 2px 8px; border-radius: 10px;
+  font-family: 'Vazirmatn', sans-serif;
+}
+.tech-measure-badge .pi { font-size: 0.65rem; }
+
+/* هایلایت فیلدهای پر‌شده از اندازه‌گیری */
+.tech-field-measured :deep(.p-inputnumber-input) {
+  border-color: rgba(74,222,128,0.4) !important;
+  background: rgba(74,222,128,0.04) !important;
+}
+
+/* ── دکمه اندازه‌گیری دیجیتال ── */
+.tech-measure-action {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #e2e8f0;
+}
+.tech-measure-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 18px; border-radius: 9px;
+  border: 1.5px solid #6366f1;
+  background: linear-gradient(135deg, rgba(99,102,241,0.08), rgba(139,92,246,0.06));
+  color: #6366f1; font-family: 'Vazirmatn', sans-serif;
+  font-size: 0.84rem; font-weight: 600; cursor: pointer;
+  transition: all 0.18s; white-space: nowrap;
+}
+.tech-measure-btn:hover {
+  background: linear-gradient(135deg, rgba(99,102,241,0.18), rgba(139,92,246,0.14));
+  border-color: #8b5cf6; color: #8b5cf6;
+  box-shadow: 0 2px 12px rgba(99,102,241,0.2);
+  transform: translateY(-1px);
+}
+.tech-measure-btn .pi { font-size: 0.9rem; }
+
+.tech-measure-hint {
+  font-size: 0.8rem; color: #64748b;
+  font-family: 'Vazirmatn', sans-serif;
+  background: #f8fafc; border: 1px solid #e2e8f0;
+  padding: 5px 12px; border-radius: 8px;
+}
+.tech-measure-hint strong { color: #1e293b; font-weight: 700; }
 
 .tech-group legend {
   background: #1e293b;
