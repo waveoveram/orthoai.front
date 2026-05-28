@@ -24,12 +24,15 @@
           </div>
         </div>
         <div class="od-header-right">
-          <div v-if="draftOrderId && !isEdit" class="od-draft-chip">
+          <div v-if="draftOrderId || currentOrderStatus === 'Draft'" class="od-draft-chip">
             <i class="pi pi-save"></i> پیش‌نویس
+          </div>
+          <div v-else-if="currentOrderStatus === 'ReturnedToCustomer'" class="od-draft-chip returned">
+            <i class="pi pi-reply"></i> عودت به مشتری
           </div>
           <div v-else-if="isEdit || orderId || isExpert" class="od-code-chip">
             <span class="od-code-label">کد رهگیری</span>
-            <span class="od-code-value">{{ orderId?.toString().slice(-12).toUpperCase() }}</span>
+            <span class="od-code-value">{{ (orderId || activeOrderId)?.toString().slice(-12).toUpperCase() }}</span>
           </div>
         </div>
       </div>
@@ -228,8 +231,8 @@
             <div
               v-else
               class="od-photo-body customer"
-              :class="{ clickable: !isImageApproved(slot.key) }"
-              @click="!isImageApproved(slot.key) && startCamera(slot)"
+              :class="{ clickable: canCustomerEdit && !isImageApproved(slot.key) }"
+              @click="canCustomerEdit && !isImageApproved(slot.key) && startCamera(slot)"
             >
               <template v-if="form[slot.key]">
                 <img :src="getFileUrl(form[slot.key])" class="od-photo-img" />
@@ -410,29 +413,40 @@
 
         <div class="od-footer-actions">
 
-          <!-- Expert actions -->
+          <!-- ════ Expert actions ════ -->
           <template v-if="isExpert">
 
-            <!-- حالت ۱: Pending / RevisionRequired -->
-            <template v-if="!currentOrderStatus || currentOrderStatus === 'Pending' || currentOrderStatus === 'RevisionRequired'">
-              <Button type="button" label="ارجاع به بازبینی" icon="pi pi-exclamation-triangle"
-                severity="warning" :loading="loading" @click="submitExpertReview('RevisionRequired')" />
+            <!-- حالت ۱: سفارش جدید / در حال کارشناسی / کارشناسی مجدد / ارجاع مجدد قدیمی -->
+            <template v-if="isExpertReviewable">
+              <span v-if="currentOrderStatus === 'UnderExpertise'" class="od-status-chip indigo">
+                <i class="pi pi-search"></i> در حال کارشناسی
+              </span>
+              <span v-else-if="currentOrderStatus === 'ReReview'" class="od-status-chip teal">
+                <i class="pi pi-refresh"></i> کارشناسی مجدد
+              </span>
               <Button type="button"
-                :label="allImagesApproved ? 'تایید نهایی سفارش' : `تایید نهایی (${approvedCount}/6)`"
+                :label="allImagesApproved ? 'تایید نهایی سفارش' : `تایید نهایی (${approvedCount}/8)`"
                 icon="pi pi-check-circle" severity="success" :loading="loading"
                 :disabled="!allImagesApproved"
-                v-tooltip.top="!allImagesApproved ? 'همه ۶ تصویر باید تایید شوند' : ''"
+                v-tooltip.top="!allImagesApproved ? 'همه ۸ تصویر باید تایید شوند' : ''"
                 @click="submitExpertReview('Confirmed')"
               />
             </template>
 
-            <!-- حالت ۲: Confirmed -->
+            <!-- حالت ۲: عودت به مشتری (در انتظار ارسال مجدد) -->
+            <template v-else-if="currentOrderStatus === 'ReturnedToCustomer'">
+              <span class="od-status-chip orange">
+                <i class="pi pi-reply"></i> عودت به مشتری — در انتظار عکس مجدد
+              </span>
+            </template>
+
+            <!-- حالت ۳: Confirmed → ثبت مشخصات فنی -->
             <template v-else-if="currentOrderStatus === 'Confirmed'">
               <span class="od-status-chip green"><i class="pi pi-check-circle"></i> سفارش تایید شده</span>
               <Button type="button" label="ثبت مشخصات فنی ساخت" icon="pi pi-wrench" severity="help" @click="openTechnicalDialog" />
             </template>
 
-            <!-- حالت ۳: SentToWorkshop / InProduction -->
+            <!-- حالت ۴: SentToWorkshop / InProduction -->
             <template v-else-if="currentOrderStatus === 'SentToWorkshop' || currentOrderStatus === 'InProduction'">
               <span class="od-status-chip violet">
                 <i class="pi pi-send"></i>
@@ -441,36 +455,78 @@
               <Button type="button" label="مشاهده مشخصات فنی" icon="pi pi-eye" severity="secondary" @click="openTechnicalDialog" />
             </template>
 
-            <!-- حالت ۴: UnderReview -->
+            <!-- حالت ۵: UnderReview (بازبینی پس از ساخت) -->
             <template v-else-if="currentOrderStatus === 'UnderReview'">
               <span class="od-status-chip amber"><i class="pi pi-clock"></i> در انتظار بازبینی</span>
               <Button type="button" label="ارسال جهت ساخت مجدد" icon="pi pi-refresh" severity="warning" :loading="loading" @click="openRebuildDialog" />
               <Button type="button" label="تایید تحویل نهایی" icon="pi pi-check-double" severity="success" :loading="loading" @click="askApproveDelivery" />
             </template>
 
-            <!-- حالت ۵: RebuildRequired -->
+            <!-- حالت ۶: RebuildRequired -->
             <template v-else-if="currentOrderStatus === 'RebuildRequired'">
               <span class="od-status-chip orange"><i class="pi pi-refresh"></i> در صف ساخت مجدد</span>
             </template>
 
-            <!-- حالت ۶: Delivered -->
+            <!-- حالت ۷: Delivered -->
             <template v-else-if="currentOrderStatus === 'Delivered'">
               <span class="od-status-chip blue"><i class="pi pi-truck"></i> در حال ارسال به مشتری</span>
             </template>
 
-            <!-- حالت ۷: Shipped -->
+            <!-- حالت ۸: Shipped -->
             <template v-else-if="currentOrderStatus === 'Shipped'">
               <span class="od-status-chip green"><i class="pi pi-check-circle"></i> سفارش ارسال شده است</span>
             </template>
 
           </template>
 
-          <!-- Customer submit -->
+          <!-- ════ Customer actions ════ -->
           <template v-else>
-            <button v-if="canCustomerEdit" type="submit" class="od-btn-submit" :disabled="loading">
-              <i :class="loading ? 'pi pi-spin pi-spinner' : 'pi pi-check-circle'"></i>
-              {{ loading ? 'در حال ثبت...' : 'ثبت نهایی سفارش' }}
-            </button>
+
+            <!-- پیش‌نویس: هر دو دکمه نمایش داده می‌شوند -->
+            <template v-if="draftOrderId || currentOrderStatus === 'Draft'">
+              <button type="button" class="od-btn-draft" @click="saveDraftTemp" :disabled="loading">
+                <i :class="loading ? 'pi pi-spin pi-spinner' : 'pi pi-save'"></i>
+                ذخیره پیش‌نویس
+              </button>
+              <button
+                type="button"
+                class="od-btn-submit"
+                @click="finalizeDraft"
+                :disabled="loading || !canFinalize"
+                v-tooltip.top="!canFinalize ? 'برای ثبت سفارش باید همه ۸ عکس ثبت شوند' : ''"
+              >
+                <i :class="loading ? 'pi pi-spin pi-spinner' : 'pi pi-check-circle'"></i>
+                ثبت سفارش
+              </button>
+            </template>
+
+            <!-- عودت به مشتری: ارسال مجدد عکس‌های ریجکت شده -->
+            <template v-else-if="currentOrderStatus === 'ReturnedToCustomer'">
+              <button type="button" class="od-btn-submit warning" @click="resubmitRejected" :disabled="loading">
+                <i :class="loading ? 'pi pi-spin pi-spinner' : 'pi pi-send'"></i>
+                {{ loading ? 'در حال ارسال...' : 'ارسال مجدد عکس‌های رد شده' }}
+              </button>
+            </template>
+
+            <!-- RevisionRequired قدیمی: ثبت مجدد کامل -->
+            <template v-else-if="canCustomerEdit">
+              <button type="submit" class="od-btn-submit" :disabled="loading">
+                <i :class="loading ? 'pi pi-spin pi-spinner' : 'pi pi-check-circle'"></i>
+                {{ loading ? 'در حال ثبت...' : 'ثبت مجدد سفارش' }}
+              </button>
+            </template>
+
+            <!-- وضعیت‌های فقط مشاهده -->
+            <template v-else-if="currentOrderStatus === 'Pending'">
+              <span class="od-status-chip blue"><i class="pi pi-clock"></i> سفارش ثبت شده — در انتظار کارشناسی</span>
+            </template>
+            <template v-else-if="currentOrderStatus === 'UnderExpertise'">
+              <span class="od-status-chip indigo"><i class="pi pi-search"></i> در حال کارشناسی</span>
+            </template>
+            <template v-else-if="currentOrderStatus === 'ReReview'">
+              <span class="od-status-chip teal"><i class="pi pi-refresh"></i> در صف کارشناسی مجدد</span>
+            </template>
+
           </template>
         </div>
       </div>
@@ -642,15 +698,17 @@ const props = defineProps({
 const currentOrderStatus = ref(null);
 const workshopInfo = ref(null); // نام و تلفن کارگاه
 const canCustomerEdit = computed(() => {
-  // پیش‌نویس / سفارش جدید → همیشه قابل ویرایش
+  // پیش‌نویس جدید → همیشه قابل ویرایش
   if (draftOrderId.value) return true;
-  if (!props.isEdit && !props.orderId) return true;
 
   const status = currentOrderStatus.value || props.orderStatus;
-  if (!status) return false;
+  if (!status) return !props.isEdit && !props.orderId; // فرم کاملاً جدید
 
-  const normalizedStatus = status.toLowerCase();
-  return normalizedStatus === 'pending' || normalizedStatus === 'revisionrequired';
+  const s = status.toLowerCase();
+  // Draft: ویرایش پیش‌نویس
+  // ReturnedToCustomer: ارسال مجدد عکس‌های رد شده
+  // RevisionRequired: حفظ سازگاری با workflow قدیمی
+  return s === 'draft' || s === 'returnedtocustomer' || s === 'revisionrequired';
 });
 
 const showChat = ref(false);
@@ -1057,6 +1115,17 @@ const approvedCount = computed(() =>
   Object.values(statusFieldMapping).filter(field => form[field] === 'Approved').length
 );
 
+// همه ۸ عکس موجود باشند → دکمه ثبت سفارش فعال می‌شود
+const canFinalize = computed(() =>
+  photoSlots.every(slot => !!form[slot.key])
+);
+
+// آیا این وضعیت نیاز به کارشناسی دارد؟ (برای نمایش دکمه‌های expert)
+const isExpertReviewable = computed(() =>
+  ['Pending', 'UnderExpertise', 'ReReview', 'RevisionRequired'].includes(currentOrderStatus.value) ||
+  !currentOrderStatus.value
+);
+
 const getImageSrc = (slotKey) => {
   if (props.isExpert && isImageRejected(slotKey)) {
     return '/img/request-renew.png';
@@ -1069,20 +1138,23 @@ const imageStatusLoading = reactive({});
 
 const updateImageStatus = async (slotKey, newStatus) => {
   const dbField = statusFieldMapping[slotKey];
-  const prevStatus = form[dbField]; // ذخیره وضعیت قبلی برای برگشت در صورت خطا
+  const prevStatus = form[dbField];
 
-  // ── Optimistic Update: overlay را فوری نمایش بده ──
+  // Optimistic Update: فوری نمایش بده
   form[dbField] = newStatus;
   imageStatusLoading[slotKey] = true;
 
   try {
-    await api.post(`/Order/expert/${props.orderId}/images`, {
+    const res = await api.post(`/Order/expert/${props.orderId}/images`, {
       imageField: dbField,
       status: newStatus
     });
+    // وضعیت سفارش را از پاسخ سرور sync کن
+    if (res.data?.newOrderStatus) {
+      currentOrderStatus.value = res.data.newOrderStatus;
+    }
     toast.add({ severity: 'success', summary: 'ذخیره شد', detail: 'وضعیت تصویر ثبت شد.', life: 2000 });
   } catch (error) {
-    // در صورت خطا، وضعیت را برگردان
     form[dbField] = prevStatus;
     toast.add({ severity: 'error', summary: 'خطا در ذخیره', detail: 'وضعیت تصویر ذخیره نشد. دوباره امتحان کنید.', life: 3000 });
   } finally {
@@ -1276,16 +1348,21 @@ const handleVideoUpload = async (e) => {
   }
 };
 
-// اعتبارسنجی پیش از ثبت نهایی
+// اعتبارسنجی پیش از ثبت نهایی (همه ۸ عکس + قد + وزن)
 const validateBeforeFinalize = () => {
   const missing = [];
   if (!form.height || form.height <= 0) missing.push('قد');
   if (!form.weight || form.weight <= 0) missing.push('وزن');
 
   const imageLabels = {
-    imgFrontView: 'نمای روبرو', imgBackView: 'نمای پشت',
-    imgRightInnerSide: 'جانبی داخلی راست', imgLeftInnerSide: 'جانبی داخلی چپ',
-    imgRightSole: 'کف پای راست', imgLeftSole: 'کف پای چپ'
+    imgFrontView:      'نمای روبرو',
+    imgBackView:       'نمای پشت',
+    imgRightInnerSide: 'جانبی داخلی راست',
+    imgLeftInnerSide:  'جانبی داخلی چپ',
+    imgRightSole:      'کف پای راست',
+    imgLeftSole:       'کف پای چپ',
+    imgShoeInsole:     'کفی کفش فعلی',
+    imgTopView:        'عکس از بالا',
   };
   Object.entries(imageLabels).forEach(([key, label]) => {
     if (!form[key]) missing.push(label);
@@ -1294,48 +1371,38 @@ const validateBeforeFinalize = () => {
   return missing;
 };
 
-const saveOrder = async () => {
-  if (props.isExpert) return;
-
-  if (props.isEdit) {
-    // ── ویرایش سفارش موجود ──
-    loading.value = true;
-    try {
-      await api.put(`/order/re-submit/${props.orderId}`, { ...form, id: props.orderId });
-      toast.add({ severity: 'success', summary: 'بروزرسانی', detail: 'سفارش ویرایش شد.', life: 3000 });
-      emit('saved');
-      emit('update:visible', false);
-    } catch {
-      toast.add({ severity: 'error', summary: 'خطا', detail: 'مشکلی در سیستم رخ داده است.', life: 4000 });
-    } finally {
-      loading.value = false;
-    }
-    return;
+// ── ذخیره پیش‌نویس بدون ثبت نهایی ─────────────────────────────────────────
+const saveDraftTemp = async () => {
+  const id = draftOrderId.value || (currentOrderStatus.value === 'Draft' ? props.orderId : null);
+  if (!id) return;
+  loading.value = true;
+  try {
+    await api.put(`/order/update-draft/${id}`, { ...form });
+    toast.add({ severity: 'info', summary: 'ذخیره شد', detail: 'پیش‌نویس سفارش ذخیره شد.', life: 3000 });
+  } catch {
+    toast.add({ severity: 'error', summary: 'خطا', detail: 'خطا در ذخیره پیش‌نویس.', life: 4000 });
+  } finally {
+    loading.value = false;
   }
+};
 
-  // ── ثبت نهایی سفارش جدید ──
+// ── ثبت نهایی سفارش (Draft → Pending) ──────────────────────────────────────
+const finalizeDraft = async () => {
+  const id = draftOrderId.value || (currentOrderStatus.value === 'Draft' ? props.orderId : null);
+  if (!id) return;
 
-  // اعتبارسنجی
   const missing = validateBeforeFinalize();
   if (missing.length > 0) {
-    toast.add({
-      severity: 'warn',
-      summary: 'اطلاعات ناقص',
-      detail: `موارد زیر را تکمیل کنید: ${missing.join('، ')}`,
-      life: 5000
-    });
+    toast.add({ severity: 'warn', summary: 'اطلاعات ناقص',
+      detail: `موارد زیر را تکمیل کنید: ${missing.join('، ')}`, life: 5000 });
     return;
   }
 
   loading.value = true;
   try {
-    // مرحله ۱: ذخیره اطلاعات فرم در پیش‌نویس
-    await api.put(`/order/update-draft/${draftOrderId.value}`, { ...form, id: draftOrderId.value });
-
-    // مرحله ۲: ثبت نهایی (تغییر وضعیت Draft → Pending)
-    await api.post(`/order/finalize/${draftOrderId.value}`);
-
-    draftOrderId.value = null; // پیش‌نویس با موفقیت نهایی شد، نیازی به حذف نیست
+    await api.put(`/order/update-draft/${id}`, { ...form });
+    await api.post(`/order/finalize/${id}`);
+    if (draftOrderId.value) draftOrderId.value = null;
     toast.add({ severity: 'success', summary: 'ثبت شد', detail: 'سفارش با موفقیت ثبت شد.', life: 3000 });
     emit('saved');
     emit('update:visible', false);
@@ -1344,6 +1411,62 @@ const saveOrder = async () => {
     toast.add({ severity: 'error', summary: 'خطا', detail: msg, life: 4000 });
   } finally {
     loading.value = false;
+  }
+};
+
+// ── ارسال مجدد عکس‌های ریجکت‌شده (ReturnedToCustomer → ReReview) ───────────
+const resubmitRejected = async () => {
+  loading.value = true;
+  try {
+    const res = await api.put(`/order/${activeOrderId.value}/resubmit-rejected`, { ...form });
+    const newStatus = res.data?.newStatus;
+    currentOrderStatus.value = newStatus || 'ReReview';
+    const isComplete = newStatus !== 'ReturnedToCustomer';
+    toast.add({
+      severity: isComplete ? 'success' : 'warn',
+      summary: 'ارسال شد',
+      detail: res.data?.message || 'عکس‌های جدید ارسال شد.',
+      life: 4000,
+    });
+    emit('saved');
+    if (isComplete) emit('update:visible', false);
+  } catch (err) {
+    const msg = err.response?.data?.message || err.response?.data || 'خطا در ارسال عکس‌ها.';
+    toast.add({ severity: 'error', summary: 'خطا', detail: msg, life: 4000 });
+  } finally {
+    loading.value = false;
+  }
+};
+
+// ── ثبت اصلی فرم (برای RevisionRequired قدیمی) ──────────────────────────────
+const saveOrder = async () => {
+  if (props.isExpert) return;
+
+  // پیش‌نویس → از دکمه‌های اختصاصی استفاده می‌شود
+  if (draftOrderId.value || currentOrderStatus.value === 'Draft') {
+    await finalizeDraft();
+    return;
+  }
+
+  // عودت به مشتری → ارسال مجدد عکس‌های ریجکت‌شده
+  if (currentOrderStatus.value === 'ReturnedToCustomer') {
+    await resubmitRejected();
+    return;
+  }
+
+  // RevisionRequired (workflow قدیمی) → ثبت مجدد
+  if (props.isEdit || props.orderId) {
+    loading.value = true;
+    try {
+      await api.put(`/order/re-submit/${props.orderId}`, { ...form, id: props.orderId });
+      toast.add({ severity: 'success', summary: 'بروزرسانی', detail: 'سفارش ویرایش و ثبت مجدد شد.', life: 3000 });
+      emit('saved');
+      emit('update:visible', false);
+    } catch {
+      toast.add({ severity: 'error', summary: 'خطا', detail: 'مشکلی در سیستم رخ داده است.', life: 4000 });
+    } finally {
+      loading.value = false;
+    }
   }
 };
 
@@ -1504,6 +1627,10 @@ watch(() => props.visible, async (newVal) => {
   border: 1px solid #fcd34d;
   border-radius: 20px; padding: 4px 12px;
   font-size: 0.8rem; font-weight: 600;
+}
+.od-draft-chip.returned {
+  background: #fff7ed; color: #7c2d12;
+  border-color: #fdba74;
 }
 .od-code-chip {
   display: flex; flex-direction: column; align-items: flex-end;
@@ -2011,6 +2138,19 @@ watch(() => props.visible, async (newVal) => {
 }
 .od-btn-cancel:hover { border-color: #cbd5e1; background: #f1f5f9; color: #334155; }
 
+/* دکمه ذخیره پیش‌نویس */
+.od-btn-draft {
+  display: flex; align-items: center; gap: 8px;
+  padding: 0.65rem 1.2rem; border-radius: 10px;
+  border: 2px solid #cbd5e1;
+  background: #f8fafc; color: #475569;
+  font-family: 'Vazirmatn', sans-serif;
+  font-size: 0.9rem; font-weight: 700; cursor: pointer;
+  transition: all 0.2s;
+}
+.od-btn-draft:hover:not(:disabled) { border-color: #94a3b8; background: #f1f5f9; color: #1e293b; }
+.od-btn-draft:disabled { opacity: 0.5; cursor: not-allowed; }
+
 .od-btn-submit {
   display: flex; align-items: center; gap: 8px;
   padding: 0.65rem 1.4rem; border-radius: 10px; border: none;
@@ -2022,6 +2162,12 @@ watch(() => props.visible, async (newVal) => {
 }
 .od-btn-submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(99,102,241,0.45); }
 .od-btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+/* دکمه ارسال مجدد (نارنجی) */
+.od-btn-submit.warning {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  box-shadow: 0 4px 14px rgba(245,158,11,0.35);
+}
+.od-btn-submit.warning:hover:not(:disabled) { box-shadow: 0 6px 20px rgba(245,158,11,0.45); }
 
 /* Status chips */
 .od-status-chip {
@@ -2035,6 +2181,8 @@ watch(() => props.visible, async (newVal) => {
 .od-status-chip.amber  { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
 .od-status-chip.orange { background: #ffedd5; color: #7c2d12; border: 1px solid #fdba74; }
 .od-status-chip.blue   { background: #dbeafe; color: #1e3a5f; border: 1px solid #93c5fd; }
+.od-status-chip.indigo { background: #e0e7ff; color: #3730a3; border: 1px solid #a5b4fc; }
+.od-status-chip.teal   { background: #ccfbf1; color: #0f5f52; border: 1px solid #5eead4; }
 
 /* ── Chat FAB ───────────────────────────────────────── */
 .od-chat-fab {

@@ -430,10 +430,20 @@ const inProgressOrders = computed(() => orders.value.filter(o => ['SentToWorksho
 const shippedOrders   = computed(() => orders.value.filter(o => o.status === 'Shipped').length)
 
 const getStatusLabel = (s) => ({
-  Pending: 'در انتظار', RevisionRequired: 'اصلاحیه', Rejected: 'رد شده',
-  Confirmed: 'تایید شده', SentToWorkshop: 'ارسال به کارگاه', InProduction: 'در حال ساخت',
-  UnderReview: 'در انتظار بازبینی', RebuildRequired: 'ساخت مجدد',
-  Delivered: 'در حال ارسال', Shipped: 'ارسال شده', Draft: 'پیش‌نویس',
+  Draft:              'پیش‌نویس',
+  Pending:            'سفارش جدید',
+  UnderExpertise:     'در حال کارشناسی',
+  ReturnedToCustomer: 'عودت به مشتری',
+  ReReview:           'کارشناسی مجدد',
+  RevisionRequired:   'اصلاحیه',
+  Rejected:           'رد شده',
+  Confirmed:          'تایید شده',
+  SentToWorkshop:     'ارسال به کارگاه',
+  InProduction:       'در حال ساخت',
+  UnderReview:        'در انتظار بازبینی',
+  RebuildRequired:    'ساخت مجدد',
+  Delivered:          'در حال ارسال',
+  Shipped:            'ارسال شده',
 })[s] ?? s ?? '—'
 
 const filteredOrders = computed(() => {
@@ -839,12 +849,16 @@ onUnmounted(() => { if (pollTimer) clearInterval(pollTimer) })
   border-radius: 20px;
   white-space: nowrap;
 }
-.db-s-Pending          { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
-.db-s-RevisionRequired { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
-.db-s-Rejected         { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
-.db-s-Confirmed        { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
-.db-s-SentToWorkshop   { background: #f5f3ff; color: #7c3aed; border: 1px solid #ddd6fe; }
-.db-s-InProduction     { background: #fff7ed; color: #ea580c; border: 1px solid #fed7aa; }
+.db-s-Draft             { background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
+.db-s-Pending           { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.db-s-UnderExpertise    { background: #eef2ff; color: #4338ca; border: 1px solid #a5b4fc; }
+.db-s-ReturnedToCustomer{ background: #fff7ed; color: #c2410c; border: 1px solid #fdba74; }
+.db-s-ReReview          { background: #f0fdfa; color: #0f766e; border: 1px solid #5eead4; }
+.db-s-RevisionRequired  { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+.db-s-Rejected          { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+.db-s-Confirmed         { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
+.db-s-SentToWorkshop    { background: #f5f3ff; color: #7c3aed; border: 1px solid #ddd6fe; }
+.db-s-InProduction      { background: #fff7ed; color: #ea580c; border: 1px solid #fed7aa; }
 .db-s-UnderReview      { background: #ecfeff; color: #0891b2; border: 1px solid #a5f3fc; }
 .db-s-RebuildRequired  { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
 .db-s-Delivered        { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
