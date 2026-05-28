@@ -964,6 +964,8 @@ const fetchCustomerAddresses = async () => {
 // آی‌دی پیش‌نویس سفارش جدید (بلافاصله پس از باز کردن دیالوگ ساخته می‌شود)
 const draftOrderId = ref(null);
 const draftCreating = ref(false);
+// اگر کاربر حداقل یک‌بار «ذخیره پیش‌نویس» را زده باشد، هنگام بستن دیالوگ پاک نمی‌شود
+const draftSaved = ref(false);
 
 // شناسه فعال: پیش‌نویس جدید یا سفارش موجود
 const activeOrderId = computed(() => draftOrderId.value || props.orderId);
@@ -1378,6 +1380,10 @@ const saveDraftTemp = async () => {
   loading.value = true;
   try {
     await api.put(`/order/update-draft/${id}`, { ...form });
+    // مارک کن که draft ذخیره شده — دیالوگ بعداً آن را پاک نکند
+    draftSaved.value = true;
+    // داشبورد را رفرش کن تا سفارش در لیست ظاهر شود
+    emit('saved');
     toast.add({ severity: 'info', summary: 'ذخیره شد', detail: 'پیش‌نویس سفارش ذخیره شد.', life: 3000 });
   } catch {
     toast.add({ severity: 'error', summary: 'خطا', detail: 'خطا در ذخیره پیش‌نویس.', life: 4000 });
@@ -1561,6 +1567,8 @@ const loadOrder = async () => {
 
 watch(() => props.visible, async (newVal) => {
   if (newVal) {
+    // ریست فلگ برای هر بار باز کردن دیالوگ
+    draftSaved.value = false;
     fetchCustomerAddresses();
     if (props.isEdit || props.isExpert || props.orderId) {
       loadOrder();
@@ -1571,9 +1579,13 @@ watch(() => props.visible, async (newVal) => {
   } else {
     showChat.value = false;
     workshopInfo.value = null;
-    if (draftOrderId.value) {
+    // فقط draft‌هایی که کاربر هیچ‌وقت ذخیره نکرده را پاک کن
+    if (draftOrderId.value && !draftSaved.value) {
       await deleteDraft();
     }
+    // ریست شناسه draft برای دفعه بعد
+    draftOrderId.value = null;
+    draftSaved.value = false;
   }
 });
 </script>

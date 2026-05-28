@@ -81,6 +81,15 @@
 
       <!-- Stat cards -->
       <section class="db-stats">
+        <!-- کارت پیش‌نویس — فقط برای مشتری -->
+        <div v-if="!isExpert && draftOrders > 0" class="db-stat-card db-stat-amber" @click="statusFilters.draft = !statusFilters.draft" style="cursor:pointer">
+          <div class="db-stat-icon"><i class="pi pi-save"></i></div>
+          <div class="db-stat-body">
+            <span class="db-stat-val">{{ draftOrders }}</span>
+            <span class="db-stat-lbl">پیش‌نویس ناتمام</span>
+          </div>
+          <div class="db-stat-bg-icon"><i class="pi pi-save"></i></div>
+        </div>
         <div class="db-stat-card db-stat-blue">
           <div class="db-stat-icon"><i class="pi pi-clock"></i></div>
           <div class="db-stat-body">
@@ -139,6 +148,11 @@
 
             <!-- Filter chips -->
             <div class="db-chips">
+              <button v-if="!isExpert"
+                class="db-chip"
+                :class="{ 'db-chip-active db-chip-amber': statusFilters.draft }"
+                @click="statusFilters.draft = !statusFilters.draft"
+              ><i class="pi pi-save"></i> پیش‌نویس</button>
               <button
                 class="db-chip"
                 :class="{ 'db-chip-active db-chip-blue': statusFilters.pending }"
@@ -199,40 +213,49 @@
               </span>
             </template>
           </Column>
-          <Column header="عملیات" style="min-width:190px">
+          <Column header="عملیات" style="min-width:210px">
             <template #body="{ data }">
               <div class="db-actions">
-                <button class="db-act-btn db-act-view" v-tooltip.top="'مشاهده'" @click="openEditOrder(data)">
-                  <i class="pi pi-eye"></i>
-                </button>
-                <button class="db-act-btn db-act-timeline" v-tooltip.top="'گردش کار'" @click="openTimeline(data)">
-                  <i class="pi pi-list-check"></i>
-                </button>
-                <!-- چت مشتری↔کارشناس -->
-                <button class="db-act-btn db-act-chat"
-                  v-tooltip.top="isExpert ? 'گفتگو با مشتری' : 'گفتگو'"
-                  @click="openChat(data, 'CE')"
-                  :class="{ 'has-unread': getUnread(data.id, 'CE') > 0 }">
-                  <i class="pi pi-comments"></i>
-                  <span v-if="getUnread(data.id, 'CE') > 0" class="db-unread-badge">{{ getUnread(data.id, 'CE') }}</span>
-                </button>
-                <!-- چت کارشناس↔کارگاه (فقط برای کارشناس) -->
-                <button v-if="isExpert"
-                  class="db-act-btn db-act-workshop"
-                  v-tooltip.top="'گفتگو با کارگاه'"
-                  @click="openChat(data, 'EW')"
-                  :class="{ 'has-unread': getUnread(data.id, 'EW') > 0 }">
-                  <i class="pi pi-wrench"></i>
-                  <span v-if="getUnread(data.id, 'EW') > 0" class="db-unread-badge">{{ getUnread(data.id, 'EW') }}</span>
-                </button>
-                <button
-                  v-if="data.status === 'Pending'"
-                  class="db-act-btn db-act-delete"
-                  v-tooltip.top="'حذف'"
-                  @click="confirmDeleteOrder(data.id)"
-                >
-                  <i class="pi pi-trash"></i>
-                </button>
+                <!-- پیش‌نویس: دکمه تکمیل پررنگ + حذف -->
+                <template v-if="data.status === 'Draft'">
+                  <button class="db-act-btn db-act-complete" v-tooltip.top="'تکمیل سفارش'" @click="openEditOrder(data)">
+                    <i class="pi pi-pencil"></i>
+                  </button>
+                  <button class="db-act-btn db-act-delete" v-tooltip.top="'حذف پیش‌نویس'" @click="confirmDeleteOrder(data.id)">
+                    <i class="pi pi-trash"></i>
+                  </button>
+                </template>
+
+                <!-- سایر وضعیت‌ها -->
+                <template v-else>
+                  <button class="db-act-btn db-act-view" v-tooltip.top="'مشاهده'" @click="openEditOrder(data)">
+                    <i class="pi pi-eye"></i>
+                  </button>
+                  <button class="db-act-btn db-act-timeline" v-tooltip.top="'گردش کار'" @click="openTimeline(data)">
+                    <i class="pi pi-list-check"></i>
+                  </button>
+                  <button class="db-act-btn db-act-chat"
+                    v-tooltip.top="isExpert ? 'گفتگو با مشتری' : 'گفتگو'"
+                    @click="openChat(data, 'CE')"
+                    :class="{ 'has-unread': getUnread(data.id, 'CE') > 0 }">
+                    <i class="pi pi-comments"></i>
+                    <span v-if="getUnread(data.id, 'CE') > 0" class="db-unread-badge">{{ getUnread(data.id, 'CE') }}</span>
+                  </button>
+                  <button v-if="isExpert"
+                    class="db-act-btn db-act-workshop"
+                    v-tooltip.top="'گفتگو با کارگاه'"
+                    @click="openChat(data, 'EW')"
+                    :class="{ 'has-unread': getUnread(data.id, 'EW') > 0 }">
+                    <i class="pi pi-wrench"></i>
+                    <span v-if="getUnread(data.id, 'EW') > 0" class="db-unread-badge">{{ getUnread(data.id, 'EW') }}</span>
+                  </button>
+                  <button v-if="data.status === 'Pending'"
+                    class="db-act-btn db-act-delete"
+                    v-tooltip.top="'حذف'"
+                    @click="confirmDeleteOrder(data.id)">
+                    <i class="pi pi-trash"></i>
+                  </button>
+                </template>
               </div>
             </template>
           </Column>
@@ -260,17 +283,30 @@
             <div class="db-mc-bottom">
               <span class="db-date-cell"><i class="pi pi-calendar"></i> {{ formatDate(order.createdAt) }}</span>
               <div class="db-actions">
-                <button class="db-act-btn db-act-view" @click="openEditOrder(order)"><i class="pi pi-eye"></i></button>
-                <button class="db-act-btn db-act-timeline" @click="openTimeline(order)"><i class="pi pi-list-check"></i></button>
-                <button class="db-act-btn db-act-chat" @click="openChat(order, 'CE')" :class="{ 'has-unread': getUnread(order.id, 'CE') > 0 }">
-                  <i class="pi pi-comments"></i>
-                  <span v-if="getUnread(order.id, 'CE') > 0" class="db-unread-badge">{{ getUnread(order.id, 'CE') }}</span>
-                </button>
-                <button v-if="isExpert" class="db-act-btn db-act-workshop" @click="openChat(order, 'EW')" :class="{ 'has-unread': getUnread(order.id, 'EW') > 0 }">
-                  <i class="pi pi-wrench"></i>
-                  <span v-if="getUnread(order.id, 'EW') > 0" class="db-unread-badge">{{ getUnread(order.id, 'EW') }}</span>
-                </button>
-                <button v-if="order.status === 'Pending'" class="db-act-btn db-act-delete" @click="confirmDeleteOrder(order.id)"><i class="pi pi-trash"></i></button>
+                <!-- پیش‌نویس: تکمیل + حذف -->
+                <template v-if="order.status === 'Draft'">
+                  <button class="db-act-btn db-act-complete" v-tooltip.top="'تکمیل سفارش'" @click="openEditOrder(order)">
+                    <i class="pi pi-pencil"></i>
+                  </button>
+                  <button class="db-act-btn db-act-delete" v-tooltip.top="'حذف پیش‌نویس'" @click="confirmDeleteOrder(order.id)">
+                    <i class="pi pi-trash"></i>
+                  </button>
+                </template>
+
+                <!-- سایر وضعیت‌ها -->
+                <template v-else>
+                  <button class="db-act-btn db-act-view" @click="openEditOrder(order)"><i class="pi pi-eye"></i></button>
+                  <button class="db-act-btn db-act-timeline" @click="openTimeline(order)"><i class="pi pi-list-check"></i></button>
+                  <button class="db-act-btn db-act-chat" @click="openChat(order, 'CE')" :class="{ 'has-unread': getUnread(order.id, 'CE') > 0 }">
+                    <i class="pi pi-comments"></i>
+                    <span v-if="getUnread(order.id, 'CE') > 0" class="db-unread-badge">{{ getUnread(order.id, 'CE') }}</span>
+                  </button>
+                  <button v-if="isExpert" class="db-act-btn db-act-workshop" @click="openChat(order, 'EW')" :class="{ 'has-unread': getUnread(order.id, 'EW') > 0 }">
+                    <i class="pi pi-wrench"></i>
+                    <span v-if="getUnread(order.id, 'EW') > 0" class="db-unread-badge">{{ getUnread(order.id, 'EW') }}</span>
+                  </button>
+                  <button v-if="order.status === 'Pending'" class="db-act-btn db-act-delete" @click="confirmDeleteOrder(order.id)"><i class="pi pi-trash"></i></button>
+                </template>
               </div>
             </div>
           </div>
@@ -423,8 +459,9 @@ const searchQuery = ref('')
 const userFullName = ref('')
 const userRole = ref('')
 
-const statusFilters = ref({ pending: false, confirmed: false, rejected: false })
+const statusFilters = ref({ draft: false, pending: false, confirmed: false, rejected: false })
 
+const draftOrders     = computed(() => orders.value.filter(o => o.status === 'Draft').length)
 const pendingOrders   = computed(() => orders.value.filter(o => o.status === 'Pending').length)
 const inProgressOrders = computed(() => orders.value.filter(o => ['SentToWorkshop','InProduction','UnderReview','RebuildRequired','Delivered'].includes(o.status)).length)
 const shippedOrders   = computed(() => orders.value.filter(o => o.status === 'Shipped').length)
@@ -449,6 +486,7 @@ const getStatusLabel = (s) => ({
 const filteredOrders = computed(() => {
   let result = orders.value
   const active = []
+  if (statusFilters.value.draft)     active.push('Draft')
   if (statusFilters.value.pending)   active.push('Pending')
   if (statusFilters.value.confirmed) active.push('Confirmed')
   if (statusFilters.value.rejected)  active.push('Rejected')
@@ -668,6 +706,7 @@ onUnmounted(() => { if (pollTimer) clearInterval(pollTimer) })
   color: #fff;
   box-shadow: 0 4px 18px rgba(0,0,0,0.12);
 }
+.db-stat-amber  { background: linear-gradient(135deg, #f59e0b, #d97706); }
 .db-stat-blue   { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
 .db-stat-violet { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
 .db-stat-green  { background: linear-gradient(135deg, #10b981, #059669); }
@@ -764,6 +803,7 @@ onUnmounted(() => { if (pollTimer) clearInterval(pollTimer) })
 }
 .db-chip:hover { border-color: #c7d2fe; background: #eef2ff; color: #4338ca; }
 .db-chip-active { font-weight: 600; }
+.db-chip-amber { border-color: #f59e0b; background: #fffbeb; color: #d97706; }
 .db-chip-blue  { border-color: #3b82f6; background: #eff6ff; color: #1d4ed8; }
 .db-chip-green { border-color: #10b981; background: #ecfdf5; color: #059669; }
 .db-chip-red   { border-color: #ef4444; background: #fef2f2; color: #dc2626; }
@@ -874,6 +914,8 @@ onUnmounted(() => { if (pollTimer) clearInterval(pollTimer) })
   font-size: 0.82rem;
   transition: all 0.18s;
 }
+.db-act-complete { background: #fffbeb; color: #d97706; border: 1.5px solid #fde68a; }
+.db-act-complete:hover { background: #f59e0b; color: #fff; border-color: #f59e0b; }
 .db-act-view     { background: #eff6ff; color: #2563eb; }
 .db-act-view:hover { background: #2563eb; color: #fff; }
 .db-act-timeline { background: #f5f3ff; color: #7c3aed; }
