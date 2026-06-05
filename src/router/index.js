@@ -1,20 +1,25 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import LoginRegister    from '@/components/LoginRegister.vue'
-import OrderManagement  from '@/components/OrderManagement.vue'
-import Dashboard        from '@/components/Dashboard.vue'
+import LoginRegister from '@/components/LoginRegister.vue'
+import OrderManagement from '@/components/OrderManagement.vue'
+import Dashboard from '@/components/Dashboard.vue'
 import WorkshopDashboard from '@/components/WorkshopDashboard.vue'
-import ShipperDashboard  from '@/components/ShipperDashboard.vue'
-import Chat             from '@/components/Chat.vue'
+import ShipperDashboard from '@/components/ShipperDashboard.vue'
+import Chat from '@/components/Chat.vue'
+import mainsite from '@/components/mainsite.vue'
 
 const getUserRole = () => {
   const token = localStorage.getItem('token')
   if (!token) return null
   try {
     const payload = JSON.parse(atob(token.split('.')[1]))
-    return payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role']
-      || payload['role']
-      || null
-  } catch { return null }
+    return (
+      payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ||
+      payload['role'] ||
+      null
+    )
+  } catch {
+    return null
+  }
 }
 
 const routes = [
@@ -48,7 +53,7 @@ const routes = [
     path: '/workshop',
     component: WorkshopDashboard,
     meta: { requiresAuth: true, roles: ['Workshop', 'Admin'] },
-  },
+  }, 
   {
     path: '/shipper',
     component: ShipperDashboard,
@@ -57,6 +62,11 @@ const routes = [
   {
     path: '/chat',
     component: Chat,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/main',
+    component: mainsite,
     meta: { requiresAuth: true },
   },
 ]
@@ -79,7 +89,7 @@ router.beforeEach((to) => {
     const role = getUserRole()
     if (!role || !to.meta.roles.includes(role)) {
       if (role === 'Workshop') return '/workshop'
-      if (role === 'Shipper')  return '/shipper'
+      if (role === 'Shipper') return '/shipper'
       return '/dashboard'
     }
   }
