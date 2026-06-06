@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import router from './router'
 import 'vazirmatn/Vazirmatn-font-face.css'
+import './assets/styles/global.css'
 import { loadConfig } from './services/api'
 
 // وارد کردن PrimeVue و استایل‌ها

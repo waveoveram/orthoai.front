@@ -1,11 +1,18 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import LoginRegister from '@/components/LoginRegister.vue'
-import OrderManagement from '@/components/OrderManagement.vue'
-import Dashboard from '@/components/Dashboard.vue'
+import PublicLayout      from '@/layouts/PublicLayout.vue'
+import HomePage          from '@/pages/HomePage.vue'
+import ServicesPage      from '@/pages/ServicesPage.vue'
+import ServiceDetailPage from '@/pages/ServiceDetailPage.vue'
+import AboutPage         from '@/pages/AboutPage.vue'
+import FaqPage           from '@/pages/FaqPage.vue'
+import PrivacyPage       from '@/pages/PrivacyPage.vue'
+import LoginRegister     from '@/components/LoginRegister.vue'
+import OrderManagement   from '@/components/OrderManagement.vue'
+import Dashboard         from '@/components/Dashboard.vue'
 import WorkshopDashboard from '@/components/WorkshopDashboard.vue'
-import ShipperDashboard from '@/components/ShipperDashboard.vue'
-import Chat from '@/components/Chat.vue'
-import mainsite from '@/components/mainsite.vue'
+import ShipperDashboard  from '@/components/ShipperDashboard.vue'
+import Chat              from '@/components/Chat.vue'
+import mainsite          from '@/components/mainsite.vue'
 
 const getUserRole = () => {
   const token = localStorage.getItem('token')
@@ -23,68 +30,50 @@ const getUserRole = () => {
 }
 
 const routes = [
+  // ── صفحات عمومی (با NavBar و Footer) ──────────────────────────────────────
   {
     path: '/',
-    name: 'Home',
-    redirect: '/auth',
+    component: PublicLayout,
+    children: [
+      { path: '',              component: HomePage,          meta: { title: 'ارتوز® | کفی طبی سفارشی'    } },
+      { path: 'services',      component: ServicesPage,      meta: { title: 'خدمات | ارتوز®'             } },
+      { path: 'services/:slug',component: ServiceDetailPage, meta: { title: 'خدمات | ارتوز®'             } },
+      { path: 'about',         component: AboutPage,         meta: { title: 'درباره ما | ارتوز®'          } },
+      { path: 'faq',           component: FaqPage,           meta: { title: 'سوالات متداول | ارتوز®'     } },
+      { path: 'privacy',       component: PrivacyPage,       meta: { title: 'حریم خصوصی | ارتوز®'        } },
+    ],
   },
-  {
-    path: '/auth',
-    name: 'Auth',
-    component: LoginRegister,
-  },
-  {
-    path: '/login',
-    name: 'Login',
-    component: LoginRegister,
-  },
-  {
-    path: '/orders',
-    name: 'Orders',
-    component: OrderManagement,
-    meta: { requiresAuth: true },
-  },
-  {
-    path: '/dashboard',
-    component: Dashboard,
-    meta: { requiresAuth: true, roles: ['Admin', 'Expert', 'Customer'] },
-  },
-  {
-    path: '/workshop',
-    component: WorkshopDashboard,
-    meta: { requiresAuth: true, roles: ['Workshop', 'Admin'] },
-  }, 
-  {
-    path: '/shipper',
-    component: ShipperDashboard,
-    meta: { requiresAuth: true, roles: ['Shipper', 'Admin'] },
-  },
-  {
-    path: '/chat',
-    component: Chat,
-    meta: { requiresAuth: true },
-  },
-  {
-    path: '/main',
-    component: mainsite,
-    meta: { requiresAuth: true },
-  },
+
+  // ── صفحات اپ (بدون NavBar) ────────────────────────────────────────────────
+  { path: '/auth',      name: 'Auth',      component: LoginRegister     },
+  { path: '/login',     name: 'Login',     component: LoginRegister     },
+  { path: '/orders',    name: 'Orders',    component: OrderManagement,   meta: { requiresAuth: true } },
+  { path: '/dashboard', name: 'Dashboard', component: Dashboard,         meta: { requiresAuth: true, roles: ['Admin', 'Expert', 'Customer'] } },
+  { path: '/workshop',  name: 'Workshop',  component: WorkshopDashboard, meta: { requiresAuth: true, roles: ['Workshop', 'Admin'] } },
+  { path: '/shipper',   name: 'Shipper',   component: ShipperDashboard,  meta: { requiresAuth: true, roles: ['Shipper', 'Admin'] } },
+  { path: '/chat',      name: 'Chat',      component: Chat,              meta: { requiresAuth: true } },
+  { path: '/main',      name: 'Main',      component: mainsite,          meta: { requiresAuth: true } },
 ]
 
 const router = createRouter({
   history: createWebHistory(),
   routes,
+  scrollBehavior(to, _from, savedPosition) {
+    if (savedPosition) return savedPosition
+    if (to.hash) return { el: to.hash, behavior: 'smooth', top: 80 }
+    return { top: 0, behavior: 'smooth' }
+  },
 })
-// گارد امنیتی: اگر کاربر لاگین نبود، به صفحه لاگین هدایت شود
-// روش جدید و استاندارد
+
 router.beforeEach((to) => {
+  if (to.meta.title) document.title = to.meta.title
+
   const isAuthenticated = !!localStorage.getItem('token')
 
   if (to.meta.requiresAuth && !isAuthenticated) {
     return '/auth'
   }
 
-  // بررسی نقش کاربر برای مسیرهایی که نقش خاص نیاز دارند
   if (to.meta.roles) {
     const role = getUserRole()
     if (!role || !to.meta.roles.includes(role)) {

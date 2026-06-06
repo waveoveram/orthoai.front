@@ -4,7 +4,7 @@
     <!-- برند گوشه چپ بالا -->
     <div class="auth-brand">
       <div class="auth-brand-icon"><i class="pi pi-android"></i></div>
-      <span class="auth-brand-name">OrthoAI</span>
+      <span class="auth-brand-name">OroTez</span>
     </div>
 
     <!-- کارت لاگین گوشه راست بالا -->

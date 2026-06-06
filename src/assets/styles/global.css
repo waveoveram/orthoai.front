@@ -1,0 +1,115 @@
+/* ── Reset ── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html { scroll-behavior: smooth; }
+
+/* ── Dark theme scoped to public site wrapper ── */
+.public-site-root {
+  --dark:        #0a0f1e;
+  --dark2:       #111827;
+  --dark3:       #1a2236;
+  --accent:      #3b82f6;
+  --accent2:     #60a5fa;
+  --accent-glow: rgba(59, 130, 246, 0.25);
+  --gold:        #f59e0b;
+  --text:        #e2e8f0;
+  --muted:       #94a3b8;
+  --border:      rgba(255, 255, 255, 0.08);
+  --card-bg:     rgba(255, 255, 255, 0.04);
+  --radius:      16px;
+
+  background: var(--dark);
+  color: var(--text);
+  font-family: 'Vazirmatn', sans-serif;
+  line-height: 1.7;
+  overflow-x: hidden;
+  min-height: 100vh;
+  direction: rtl;
+}
+
+/* ── Shared Utilities ── */
+.public-site-root .section-tag {
+  display: inline-block;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-bottom: 16px;
+}
+
+.public-site-root h2 {
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: 20px;
+  line-height: 1.2;
+}
+
+.public-site-root .section-desc {
+  color: var(--muted);
+  font-size: 1.05rem;
+  max-width: 600px;
+}
+
+.public-site-root .btn-primary {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: 16px 36px;
+  border-radius: 50px;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 0 40px var(--accent-glow);
+  transition: transform 0.2s, box-shadow 0.2s;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.public-site-root .btn-primary:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0 60px var(--accent-glow);
+}
+
+.public-site-root .btn-outline {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 16px 36px;
+  border-radius: 50px;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.public-site-root .btn-outline:hover {
+  border-color: var(--accent2);
+  color: #fff;
+}
+
+.public-site-root .gradient-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+}
+
+/* ── Fade-in animation ── */
+.public-site-root .fade-in {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.public-site-root .fade-in.visible {
+  opacity: 1;
+  transform: translateY(0);
+}

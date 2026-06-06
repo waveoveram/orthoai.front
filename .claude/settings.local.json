@@ -81,7 +81,17 @@
       "PowerShell(Get-ChildItem -Path \"D:\\\\DotNet.PRJ\\\\Orthoai.fornt\\\\orthoai.front\" -Recurse -File -Depth 3 | Where-Object { $_.Extension -in @\\('.js', '.vue', '.html', '.css', '.json', '.config'\\) } | Select-Object -First 50 FullName)",
       "Bash(npm run *)",
       "Bash(Get-ChildItem \"D:\\\\DotNet.PRJ\\\\Orthoai\\\\Orthoai\")",
-      "Bash(Select-Object Name)"
+      "Bash(Select-Object Name)",
+      "PowerShell(New-Item -ItemType Directory -Path \"D:\\\\DotNet.PRJ\\\\Orthoai.fornt\\\\orthoai.front\\\\src\\\\layouts\"      -Force)",
+      "PowerShell(New-Item -ItemType Directory -Path \"D:\\\\DotNet.PRJ\\\\Orthoai.fornt\\\\orthoai.front\\\\src\\\\pages\"        -Force)",
+      "PowerShell(New-Item -ItemType Directory -Path \"D:\\\\DotNet.PRJ\\\\Orthoai.fornt\\\\orthoai.front\\\\src\\\\components\\\\public\" -Force)",
+      "PowerShell(New-Item -ItemType Directory -Path \"D:\\\\DotNet.PRJ\\\\Orthoai.fornt\\\\orthoai.front\\\\src\\\\data\"         -Force)",
+      "PowerShell(New-Item -ItemType Directory -Path \"D:\\\\DotNet.PRJ\\\\Orthoai.fornt\\\\orthoai.front\\\\src\\\\composables\"  -Force)",
+      "PowerShell(New-Item -ItemType Directory -Path \"D:\\\\DotNet.PRJ\\\\Orthoai.fornt\\\\orthoai.front\\\\src\\\\assets\\\\styles\" -Force)",
+      "Bash(ls \"D:\\\\DotNet.PRJ\\\\Orthoai.fornt\")",
+      "Bash(ls \"D:\\\\DotNet.PRJ\")",
+      "Bash(Stop-Process -Id 30300 -Force)",
+      "Bash(Start-Sleep -Seconds 2)"
     ]
   }
 }
