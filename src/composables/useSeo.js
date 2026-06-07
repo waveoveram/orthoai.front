@@ -125,6 +125,48 @@ export function productSchema(name, description, price, sku) {
   }
 }
 
+export function medicalConditionSchema(condition) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'MedicalWebPage',
+    name: condition.title,
+    description: condition.summary,
+    image: `${SITE_URL}${condition.image}`,
+    about: {
+      '@type': 'MedicalCondition',
+      name: condition.title,
+      alternateName: condition.tags,
+      signOrSymptom: condition.symptoms.map(s => ({
+        '@type': 'MedicalSymptom',
+        name: s.title,
+        description: s.desc,
+      })),
+      possibleTreatment: {
+        '@type': 'MedicalTherapy',
+        name: 'کفی طبی سفارشی ارتوز®',
+        description: condition.solution?.intro,
+      },
+    },
+    mainEntityOfPage: { '@type': 'WebPage', '@id': `${SITE_URL}/conditions/${condition.slug}` },
+    publisher: { '@type': 'Organization', name: 'ارتوز®', logo: { '@type': 'ImageObject', url: DEFAULT_IMG } },
+    lastReviewed: condition.date || undefined,
+  }
+}
+
+export function articleSchema(article) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: article.title,
+    description: article.summary,
+    image: article.image?.startsWith('http') ? article.image : `${SITE_URL}${article.image}`,
+    datePublished: article.date,
+    author: { '@type': 'Organization', name: 'ارتوز®' },
+    publisher: { '@type': 'Organization', name: 'ارتوز®', logo: { '@type': 'ImageObject', url: DEFAULT_IMG } },
+    mainEntityOfPage: { '@type': 'WebPage', '@id': `${SITE_URL}/articles/${article.slug}` },
+  }
+}
+
 export function faqSchema(faqs) {
   return {
     '@context': 'https://schema.org',

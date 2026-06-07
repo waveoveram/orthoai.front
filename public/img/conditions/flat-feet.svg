@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="cbg1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0a0f1e"/>
+      <stop offset="55%" stop-color="#0c2436"/>
+      <stop offset="100%" stop-color="#0a0f1e"/>
+    </linearGradient>
+    <radialGradient id="cglow1" cx="32%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="cgrid1" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="url(#cbg1)"/>
+  <rect width="1200" height="630" fill="url(#cgrid1)"/>
+  <rect width="1200" height="630" fill="url(#cglow1)"/>
+
+  <!-- foot outline with flattened arch + measurement lines -->
+  <g transform="translate(560,130)" opacity="0.95">
+    <path d="M120 0
+             C 168 0 198 46 198 110
+             C 198 168 178 206 168 250
+             C 158 296 168 350 140 388
+             C 116 420 64 420 40 388
+             C 12 350 22 296 12 250
+             C 2 206 -18 168 -18 110
+             C -18 46 12 0 60 0 Z"
+          fill="#0ea5e9" fill-opacity="0.14" stroke="#38bdf8" stroke-width="3"/>
+    <!-- flattened arch line (almost straight = collapsed) -->
+    <path d="M30 232 C 65 250 135 250 170 232" fill="none" stroke="#f43f5e" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="30" cy="232" r="7" fill="#f43f5e"/>
+    <circle cx="170" cy="232" r="7" fill="#f43f5e"/>
+    <!-- measurement ticks -->
+    <line x1="-46" y1="232" x2="-18" y2="232" stroke="#94a3b8" stroke-width="2"/>
+    <line x1="-46" y1="180" x2="-46" y2="284" stroke="#94a3b8" stroke-width="2"/>
+    <text x="-58" y="237" text-anchor="end" font-family="Tahoma, Arial, sans-serif" font-size="20" fill="#94a3b8">۰ میلی‌متر</text>
+  </g>
+
+  <text x="600" y="540" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="30" font-weight="700" fill="#94a3b8" letter-spacing="1">صافی کف پا — افتادگی قوس طولی</text>
+</svg>

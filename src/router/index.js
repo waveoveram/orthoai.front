@@ -3,6 +3,10 @@ import PublicLayout      from '@/layouts/PublicLayout.vue'
 import HomePage          from '@/pages/HomePage.vue'
 import ServicesPage      from '@/pages/ServicesPage.vue'
 import ServiceDetailPage from '@/pages/ServiceDetailPage.vue'
+import ArticlesPage      from '@/pages/ArticlesPage.vue'
+import ArticleDetailPage from '@/pages/ArticleDetailPage.vue'
+import ConditionsPage      from '@/pages/ConditionsPage.vue'
+import ConditionDetailPage from '@/pages/ConditionDetailPage.vue'
 import AboutPage         from '@/pages/AboutPage.vue'
 import FaqPage           from '@/pages/FaqPage.vue'
 import PrivacyPage       from '@/pages/PrivacyPage.vue'
@@ -39,6 +43,10 @@ const routes = [
       { path: '',              component: HomePage,          meta: { title: 'ارتوز® | کفی طبی سفارشی'    } },
       { path: 'services',      component: ServicesPage,      meta: { title: 'خدمات | ارتوز®'             } },
       { path: 'services/:slug',component: ServiceDetailPage, meta: { title: 'خدمات | ارتوز®'             } },
+      { path: 'articles',      component: ArticlesPage,      meta: { title: 'مقالات | ارتوز®'            } },
+      { path: 'articles/:slug',component: ArticleDetailPage, meta: { title: 'مقالات | ارتوز®'            } },
+      { path: 'conditions',      component: ConditionsPage,      meta: { title: 'مشکلات پا | ارتوز®'      } },
+      { path: 'conditions/:slug',component: ConditionDetailPage, meta: { title: 'مشکلات پا | ارتوز®'      } },
       { path: 'about',         component: AboutPage,         meta: { title: 'درباره ما | ارتوز®'          } },
       { path: 'faq',           component: FaqPage,           meta: { title: 'سوالات متداول | ارتوز®'     } },
       { path: 'privacy',       component: PrivacyPage,       meta: { title: 'حریم خصوصی | ارتوز®'        } },
