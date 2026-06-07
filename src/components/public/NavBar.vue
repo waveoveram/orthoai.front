@@ -6,7 +6,9 @@
       <li v-for="link in scrollLinks" :key="link.target">
         <a href="#" @click.prevent="goTo(link.target)">{{ link.label }}</a>
       </li>
-      <li><RouterLink to="/services" class="page-link">خدمات</RouterLink></li>
+      <li><RouterLink to="/services"   class="page-link">خدمات</RouterLink></li>
+      <li><RouterLink to="/conditions" class="page-link">مشکلات پا</RouterLink></li>
+      <li><RouterLink to="/articles"   class="page-link">مقالات</RouterLink></li>
       <li><RouterLink to="/about"    class="page-link">درباره ما</RouterLink></li>
       <li><RouterLink to="/faq"      class="page-link">سوالات متداول</RouterLink></li>
     </ul>

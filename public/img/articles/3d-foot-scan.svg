@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0a0f1e"/>
+      <stop offset="55%" stop-color="#072524"/>
+      <stop offset="100%" stop-color="#0a0f1e"/>
+    </linearGradient>
+    <radialGradient id="glow3" cx="32%" cy="55%" r="55%">
+      <stop offset="0%" stop-color="#059669" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#059669" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid3" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#34d399" stroke-opacity="0.10" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg3)"/>
+  <rect width="1200" height="630" fill="url(#glow3)"/>
+  <!-- scan grid box over a foot silhouette -->
+  <g transform="translate(560,120)">
+    <path d="M110 10 C 150 10 174 56 174 116 C 174 168 158 200 150 240 C 142 282 150 330 126 364 C 106 392 64 392 44 364 C 20 330 28 282 20 240 C 12 200 -4 168 -4 116 C -4 56 20 10 60 10 Z"
+          fill="#10b981" fill-opacity="0.10" stroke="#34d399" stroke-width="2" stroke-opacity="0.5"/>
+    <rect x="-4" y="10" width="178" height="382" fill="url(#grid3)" opacity="0.9"/>
+    <rect x="-4" y="10" width="178" height="382" fill="none" stroke="#34d399" stroke-width="2"/>
+    <!-- corner brackets -->
+    <path d="M-4 50 v-40 h40" fill="none" stroke="#34d399" stroke-width="5" stroke-linecap="round"/>
+    <path d="M174 50 v-40 h-40" fill="none" stroke="#34d399" stroke-width="5" stroke-linecap="round"/>
+    <path d="M-4 352 v40 h40" fill="none" stroke="#34d399" stroke-width="5" stroke-linecap="round"/>
+    <path d="M174 352 v40 h-40" fill="none" stroke="#34d399" stroke-width="5" stroke-linecap="round"/>
+    <!-- scan line -->
+    <line x1="-4" y1="200" x2="174" y2="200" stroke="#6ee7b7" stroke-width="3">
+      <animate attributeName="y1" values="40;360;40" dur="3.2s" repeatCount="indefinite"/>
+      <animate attributeName="y2" values="40;360;40" dur="3.2s" repeatCount="indefinite"/>
+    </line>
+  </g>
+  <text x="600" y="560" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="30" font-weight="700" fill="#94a3b8" letter-spacing="1">اسکن سه‌بعدی پا با هوش مصنوعی</text>
+</svg>

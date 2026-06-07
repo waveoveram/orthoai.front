@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="cbg3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0a0f1e"/>
+      <stop offset="55%" stop-color="#0c2b24"/>
+      <stop offset="100%" stop-color="#0a0f1e"/>
+    </linearGradient>
+    <radialGradient id="cglow3" cx="32%" cy="44%" r="55%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="cgrid3" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="url(#cbg3)"/>
+  <rect width="1200" height="630" fill="url(#cgrid3)"/>
+  <rect width="1200" height="630" fill="url(#cglow3)"/>
+
+  <!-- foot outline with nerve/circulation network + medical cross badge -->
+  <g transform="translate(560,140)" opacity="0.95">
+    <path d="M120 0
+             C 168 0 198 46 198 110
+             C 198 168 178 206 168 250
+             C 158 296 168 350 140 388
+             C 116 420 64 420 40 388
+             C 12 350 22 296 12 250
+             C 2 206 -18 168 -18 110
+             C -18 46 12 0 60 0 Z"
+          fill="#10b981" fill-opacity="0.12" stroke="#34d399" stroke-width="3"/>
+    <!-- nerve / circulation network across the sole -->
+    <g stroke="#34d399" stroke-width="2.5" fill="none" opacity="0.8">
+      <path d="M30 90  C 70 110 130 110 168 96"/>
+      <path d="M22 170 C 70 196 130 196 176 172"/>
+      <path d="M16 250 C 70 280 130 280 178 252"/>
+      <path d="M40 340 C 75 360 125 360 152 340"/>
+    </g>
+    <g fill="#6ee7b7">
+      <circle cx="30"  cy="90"  r="4"/>
+      <circle cx="168" cy="96"  r="4"/>
+      <circle cx="22"  cy="170" r="4"/>
+      <circle cx="176" cy="172" r="4"/>
+      <circle cx="16"  cy="250" r="4"/>
+      <circle cx="178" cy="252" r="4"/>
+    </g>
+    <!-- medical cross badge -->
+    <g transform="translate(150,40)">
+      <circle cx="0" cy="0" r="26" fill="#0a0f1e" stroke="#34d399" stroke-width="2.5"/>
+      <rect x="-4" y="-14" width="8" height="28" rx="2" fill="#34d399"/>
+      <rect x="-14" y="-4" width="28" height="8" rx="2" fill="#34d399"/>
+    </g>
+  </g>
+
+  <text x="600" y="540" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="30" font-weight="700" fill="#94a3b8" letter-spacing="1">پای دیابتی — مراقبت و پیشگیری از زخم</text>
+</svg>
