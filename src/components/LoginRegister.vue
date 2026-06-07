@@ -2,10 +2,10 @@
   <div class="auth-container">
 
     <!-- برند گوشه چپ بالا -->
-    <div class="auth-brand">
-      <div class="auth-brand-icon"><i class="pi pi-android"></i></div>
+    <!-- <div class="auth-brand">
+      <img src="/logo1.png" alt="OroTez" class="auth-brand-logo" />
       <span class="auth-brand-name">OroTez</span>
-    </div>
+    </div> -->
 
     <!-- کارت لاگین گوشه راست بالا -->
     <div class="auth-card">
@@ -20,7 +20,12 @@
           </div>
           <div class="form-group">
             <label><i class="pi pi-lock"></i> رمز عبور</label>
-            <input v-model="form.password" type="password" placeholder="رمز عبور" required />
+            <div class="password-wrapper">
+              <input v-model="form.password" :type="showPassword ? 'text' : 'password'" placeholder="رمز عبور" required />
+              <button type="button" class="toggle-password" @click="showPassword = !showPassword">
+                <i :class="showPassword ? 'pi pi-eye-slash' : 'pi pi-eye'"></i>
+              </button>
+            </div>
           </div>
         </template>
 
@@ -42,7 +47,21 @@
           </div>
           <div class="form-group">
             <label><i class="pi pi-lock"></i> رمز عبور</label>
-            <input v-model="form.password" type="password" placeholder="رمز عبور" required />
+            <div class="password-wrapper">
+              <input v-model="form.password" :type="showPassword ? 'text' : 'password'" placeholder="رمز عبور" required />
+              <button type="button" class="toggle-password" @click="showPassword = !showPassword">
+                <i :class="showPassword ? 'pi pi-eye-slash' : 'pi pi-eye'"></i>
+              </button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label><i class="pi pi-lock"></i> تکرار رمز عبور</label>
+            <div class="password-wrapper">
+              <input v-model="confirmPassword" :type="showConfirmPassword ? 'text' : 'password'" placeholder="تکرار رمز عبور" required />
+              <button type="button" class="toggle-password" @click="showConfirmPassword = !showConfirmPassword">
+                <i :class="showConfirmPassword ? 'pi pi-eye-slash' : 'pi pi-eye'"></i>
+              </button>
+            </div>
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -68,6 +87,18 @@
           </div>
         </template>
 
+        <!-- کپچا -->
+        <div class="form-group">
+          <label><i class="pi pi-shield"></i> کد امنیتی</label>
+          <div class="captcha-row">
+            <canvas ref="captchaCanvas" width="160" height="48" class="captcha-canvas"></canvas>
+            <button type="button" class="captcha-refresh" @click="generateCaptcha" title="کد جدید">
+              <i class="pi pi-refresh"></i>
+            </button>
+          </div>
+          <input v-model="captchaInput" type="text" placeholder="کد بالا را وارد کنید" autocomplete="off" required />
+        </div>
+
         <button type="submit" class="btn-submit" :disabled="loading">
           <i :class="loading ? 'pi pi-spin pi-spinner' : (isLogin ? 'pi pi-sign-in' : 'pi pi-check')"></i>
           {{ loading ? 'در حال پردازش...' : (isLogin ? 'ورود' : 'ثبت‌نام') }}
@@ -78,13 +109,16 @@
         <button @click="isLogin = !isLogin" class="btn-link">
           {{ isLogin ? 'حساب ندارید؟ ثبت‌نام کنید' : 'قبلاً ثبت‌نام کرده‌اید؟ وارد شوید' }}
         </button>
+        <button @click="router.push('/')" class="btn-back-home">
+          <i class="pi pi-home"></i> بازگشت به سایت
+        </button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
+import { ref, reactive, nextTick, onMounted, watch } from 'vue'
 import DatePicker from 'vue3-persian-datetime-picker'
 // import axios from 'axios';
 import api from '@/services/api'
@@ -93,8 +127,63 @@ import { useRouter } from 'vue-router';
 
 const isLogin = ref(true);
 const loading = ref(false);
+const showPassword = ref(false);
+const showConfirmPassword = ref(false);
+const confirmPassword = ref('');
+const captchaCode = ref('');
+const captchaInput = ref('');
+const captchaCanvas = ref(null);
 const router = useRouter();
 const toast = useToast();
+
+const generateCaptcha = () => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
+  let code = ''
+  for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)]
+  captchaCode.value = code
+  captchaInput.value = ''
+  nextTick(() => {
+    const canvas = captchaCanvas.value
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    const w = canvas.width, h = canvas.height
+    ctx.fillStyle = '#0d1321'
+    ctx.fillRect(0, 0, w, h)
+    for (let i = 0; i < 8; i++) {
+      ctx.strokeStyle = `rgba(${100+Math.random()*80},${100+Math.random()*80},${180+Math.random()*75},0.35)`
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.moveTo(Math.random() * w, Math.random() * h)
+      ctx.lineTo(Math.random() * w, Math.random() * h)
+      ctx.stroke()
+    }
+    for (let i = 0; i < 40; i++) {
+      ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.25})`
+      ctx.beginPath()
+      ctx.arc(Math.random() * w, Math.random() * h, Math.random() * 1.5, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    const charW = w / (code.length + 1)
+    for (let i = 0; i < code.length; i++) {
+      ctx.save()
+      ctx.translate(charW * (i + 0.75), h / 2 + (Math.random() * 8 - 4))
+      ctx.rotate((Math.random() - 0.5) * 0.45)
+      ctx.font = `bold ${22 + Math.random() * 6}px monospace`
+      ctx.fillStyle = `hsl(${210 + Math.random() * 80}, 80%, 75%)`
+      ctx.fillText(code[i], 0, 0)
+      ctx.restore()
+    }
+  })
+}
+
+watch(isLogin, () => {
+  confirmPassword.value = ''
+  showPassword.value = false
+  showConfirmPassword.value = false
+  generateCaptcha()
+})
+
+onMounted(() => generateCaptcha())
 
 const form = reactive({
   username: '',
@@ -104,12 +193,42 @@ const form = reactive({
   phoneNumber: '',
   birthDate: '',
   gender: 'Male',
-  role: 'Customer', // نقش پیش‌فرض
+  role: 'Customer',
 })
 
 const handleSubmit = async () => {
+  if (!isLogin.value && form.password !== confirmPassword.value) {
+    toast.add({
+      severity: 'warn',
+      summary: 'رمز عبور مطابقت ندارد',
+      detail: 'رمز عبور و تکرار آن باید یکسان باشند',
+      life: 4000,
+    })
+    return
+  }
+
+  if (captchaInput.value.toLowerCase() !== captchaCode.value.toLowerCase()) {
+    toast.add({
+      severity: 'error',
+      summary: 'کد امنیتی اشتباه است',
+      detail: 'لطفاً کد نمایش داده شده را دقیقاً وارد کنید',
+      life: 4000,
+    })
+    generateCaptcha()
+    return
+  }
+
+  if (!isLogin.value && !/^09\d{9}$/.test(form.phoneNumber)) {
+    toast.add({
+      severity: 'warn',
+      summary: 'شماره همراه نامعتبر',
+      detail: 'شماره همراه باید ۱۱ رقم و با ۰۹ شروع شود',
+      life: 4000,
+    })
+    return
+  }
+
   loading.value = true
-  // مسیرها به صورت نسبی نوشته می‌شوند
   const endpoint = isLogin.value ? '/auth/login' : '/auth/register'
 
   try {
@@ -177,13 +296,11 @@ const handleSubmit = async () => {
   gap: 10px;
   z-index: 10;
 }
-.auth-brand-icon {
+.auth-brand-logo {
   width: 40px; height: 40px;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
-  border-radius: 12px;
-  display: flex; align-items: center; justify-content: center;
-  color: #fff; font-size: 1.1rem;
-  box-shadow: 0 4px 14px rgba(99,102,241,0.4);
+  object-fit: contain;
+  border-radius: 10px;
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,0.35));
 }
 .auth-brand-name {
   font-size: 1.3rem; font-weight: 800;
@@ -260,6 +377,7 @@ const handleSubmit = async () => {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 label {
@@ -275,6 +393,8 @@ label .pi { font-size: 0.72rem; }
 
 input,
 select {
+  width: 100%;
+  box-sizing: border-box;
   background: rgba(10, 14, 26, 0.55);
   border: 1px solid rgba(255,255,255,0.18);
   border-radius: 8px;
@@ -296,6 +416,55 @@ select:focus {
   background: rgba(10, 14, 26, 0.7);
 }
 select option { background: #1e293b; }
+
+/* ── Captcha ────────────────────────────────────────── */
+.captcha-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.captcha-canvas {
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.12);
+  flex-shrink: 0;
+}
+.captcha-refresh {
+  background: rgba(99,102,241,0.2);
+  border: 1px solid rgba(99,102,241,0.4);
+  border-radius: 8px;
+  color: #a5b4fc;
+  width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+.captcha-refresh:hover { background: rgba(99,102,241,0.4); }
+
+/* ── Password wrapper ───────────────────────────────── */
+.password-wrapper {
+  position: relative;
+}
+.password-wrapper input {
+  padding-left: 36px;
+}
+.toggle-password {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: rgba(255,255,255,0.45);
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  font-size: 0.85rem;
+  transition: color 0.2s;
+}
+.toggle-password:hover { color: rgba(255,255,255,0.85); }
 
 /* ── Submit button ──────────────────────────────────── */
 .btn-submit {
@@ -339,6 +508,27 @@ select option { background: #1e293b; }
   text-shadow: 0 1px 4px rgba(0,0,0,0.4);
 }
 .btn-link:hover { color: #c7d2fe; }
+.btn-back-home {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 8px;
+  color: rgba(255,255,255,0.55);
+  cursor: pointer;
+  font-family: 'Vazirmatn', sans-serif;
+  font-size: 0.8rem;
+  transition: background 0.2s, color 0.2s;
+}
+.btn-back-home:hover {
+  background: rgba(255,255,255,0.1);
+  color: rgba(255,255,255,0.9);
+}
 
 /* ── Mobile ─────────────────────────────────────────── */
 @media (max-width: 600px) {
@@ -383,6 +573,6 @@ select option { background: #1e293b; }
     left: 20px;
   }
   .auth-brand-name { font-size: 1.1rem; }
-  .auth-brand-icon { width: 34px; height: 34px; font-size: 0.95rem; }
+  .auth-brand-logo { width: 34px; height: 34px; }
 }
 </style>

@@ -94,16 +94,29 @@
               <Checkbox v-model="form.isForSelf" :binary="true" inputId="isSelf" :disabled="isExpert || !canCustomerEdit" />
               <span>سفارش برای خودم است</span>
             </label>
+            <i class="pi pi-info-circle od-field-info"
+               v-tooltip.top="'اگر کفی طبی برای شخص دیگری (مثلاً فرزند یا همسر) سفارش می‌دهید، این تیک را بردارید تا فیلدهای نام و تاریخ تولد بیمار ظاهر شوند.'"
+            ></i>
           </div>
 
           <div class="od-fields-grid">
             <template v-if="!form.isForSelf">
               <div class="od-field">
-                <label class="od-label">نام و نام خانوادگی بیمار</label>
+                <label class="od-label">
+                  نام و نام خانوادگی بیمار
+                  <i class="pi pi-info-circle od-field-info"
+                     v-tooltip.top="'نام کامل فردی که کفی طبی برای او سفارش داده می‌شود را وارد کنید. این نام در پرونده بیمار ثبت می‌شود.'"
+                  ></i>
+                </label>
                 <InputText v-model="form.patientName" class="od-input" placeholder="نام کامل بیمار" :disabled="isExpert || !canCustomerEdit" />
               </div>
               <div class="od-field">
-                <label class="od-label">تاریخ تولد (شمسی)</label>
+                <label class="od-label">
+                  تاریخ تولد (شمسی)
+                  <i class="pi pi-info-circle od-field-info"
+                     v-tooltip.top="'تاریخ تولد بیمار را به تقویم شمسی وارد کنید. این اطلاعات برای تنظیم دقیق‌تر کفی بر اساس سن بیمار استفاده می‌شود.'"
+                  ></i>
+                </label>
                 <PersianDatePicker
                   v-model="form.patientBirthDate"
                   format="YYYY-MM-DD"
@@ -116,14 +129,29 @@
             </template>
 
             <div class="od-field">
-              <label class="od-label">مشخصات فیزیکی <span class="od-required">*</span></label>
+              <label class="od-label">
+                مشخصات فیزیکی <span class="od-required">*</span>
+                <i class="pi pi-info-circle od-field-info"
+                   v-tooltip.top="'قد و وزن بیمار الزامی است و برای محاسبه دقیق توزیع فشار و انتخاب متریال مناسب کفی استفاده می‌شود. بدون این اطلاعات سفارش قابل ثبت نیست.'"
+                ></i>
+              </label>
               <div class="od-physical-row">
                 <div class="od-measure-box">
-                  <span class="od-measure-unit">قد / cm</span>
+                  <span class="od-measure-unit">
+                    قد / cm
+                    <i class="pi pi-info-circle od-field-info sm"
+                       v-tooltip.top="'قد بیمار را به سانتی‌متر وارد کنید — مثال: ۱۷۵'"
+                    ></i>
+                  </span>
                   <InputNumber v-model="form.height" :min="30" placeholder="—" :disabled="isExpert || !canCustomerEdit" class="od-number" />
                 </div>
                 <div class="od-measure-box">
-                  <span class="od-measure-unit">وزن / kg</span>
+                  <span class="od-measure-unit">
+                    وزن / kg
+                    <i class="pi pi-info-circle od-field-info sm"
+                       v-tooltip.top="'وزن بیمار را به کیلوگرم وارد کنید — مثال: ۷۲.۵ — می‌توانید اعشار هم وارد کنید.'"
+                    ></i>
+                  </span>
                   <InputNumber v-model="form.weight" :min="2" :minFractionDigits="1" placeholder="—" :disabled="isExpert || !canCustomerEdit" class="od-number" />
                 </div>
               </div>
@@ -182,6 +210,7 @@
           <div v-for="slot in photoSlots" :key="slot.key" class="od-photo-card">
             <div class="od-photo-head">
               <span>{{ slot.label }}</span>
+              <i class="pi pi-info-circle od-field-info sm" v-tooltip.top="slot.hint" @click.stop></i>
               <span v-if="isImageApproved(slot.key)" class="od-img-status approved"><i class="pi pi-check"></i> تایید</span>
               <span v-else-if="isImageRejected(slot.key)" class="od-img-status rejected"><i class="pi pi-refresh"></i> مجدد</span>
             </div>
@@ -273,7 +302,12 @@
           <div class="od-media-card">
             <div class="od-media-icon file"><i class="pi pi-file-pdf"></i></div>
             <div class="od-media-body">
-              <span class="od-media-title">فایل PDF / Doc</span>
+              <span class="od-media-title">
+                فایل PDF / Doc
+                <i class="pi pi-info-circle od-field-info sm"
+                   v-tooltip.top="'اگر گزارش پزشکی، نتیجه رادیولوژی یا هر سند پزشکی دیگری دارید، اینجا آپلود کنید. فرمت‌های مجاز: PDF، Word. این فایل توسط کارشناس بررسی می‌شود.'"
+                ></i>
+              </span>
               <div class="od-media-actions">
                 <FileUpload v-if="!isExpert && canCustomerEdit" mode="basic" accept=".pdf,.doc,.docx"
                   @select="onFileSelect($event, 'attachmentFile')"
@@ -299,7 +333,12 @@
               <i :class="isRecordingAudio ? 'pi pi-stop-circle' : 'pi pi-microphone'"></i>
             </div>
             <div class="od-media-body">
-              <span class="od-media-title">توضیحات صوتی</span>
+              <span class="od-media-title">
+                توضیحات صوتی
+                <i class="pi pi-info-circle od-field-info sm"
+                   v-tooltip.top="'اگر مشکل یا درد خاصی دارید که توضیح دادنش ساده‌تر از نوشتن است، یک پیام صوتی کوتاه ضبط کنید. این صدا فقط برای کارشناس قابل مشاهده است.'"
+                ></i>
+              </span>
               <div class="od-media-actions">
                 <button v-if="!isExpert && canCustomerEdit" type="button"
                   class="od-record-btn"
@@ -324,7 +363,12 @@
           <div class="od-media-card">
             <div class="od-media-icon video"><i class="pi pi-video"></i></div>
             <div class="od-media-body">
-              <span class="od-media-title">ویدیوی راه رفتن</span>
+              <span class="od-media-title">
+                ویدیوی راه رفتن
+                <i class="pi pi-info-circle od-field-info sm"
+                   v-tooltip.top="'یک ویدیوی ۱۰ تا ۳۰ ثانیه‌ای از نحوه راه رفتن بیمار روی سطح صاف بگیرید. این ویدیو به کارشناس کمک می‌کند الگوی راه رفتن و مشکلات پوستچر را بهتر تشخیص دهد.'"
+                ></i>
+              </span>
               <div class="od-media-actions">
                 <template v-if="!form.attachmentVideo && !isExpert && canCustomerEdit">
                   <button type="button" class="od-record-btn" @click="videoInput.click()">
@@ -352,6 +396,9 @@
         <div class="od-section-head">
           <div class="od-section-icon orange"><i class="pi pi-map-marker"></i></div>
           <span class="od-section-title">آدرس تحویل</span>
+          <i class="pi pi-info-circle od-field-info"
+             v-tooltip.top="'آدرسی که می‌خواهید کفی طبی آماده‌شده به آن ارسال شود را انتخاب کنید. اگر آدرسی در لیست نمی‌بینید، ابتدا از منوی «آدرس‌های من» در داشبورد آدرس جدید ثبت کنید.'"
+          ></i>
           <span class="od-section-hint">اختیاری</span>
         </div>
         <div class="od-addr-body">
@@ -865,14 +912,14 @@ const audioChunks = ref([]);
 const videoInput = ref(null);
 
 const photoSlots = [
-  { key: 'imgFrontView',     label: 'نمای روبرو',        overlay: 'front' },
-  { key: 'imgBackView',      label: 'نمای پشت',          overlay: 'back' },
-  { key: 'imgRightInnerSide',label: 'جانبی داخلی راست', overlay: 'right-inside' },
-  { key: 'imgLeftInnerSide', label: 'جانبی داخلی چپ',  overlay: 'left-inside' },
-  { key: 'imgRightSole',     label: 'کف پای راست',       overlay: 'right-sole' },
-  { key: 'imgLeftSole',      label: 'کف پای چپ',         overlay: 'left-sole' },
-  { key: 'imgShoeInsole',    label: 'کفی کفش فعلی',      overlay: 'sole' },
-  { key: 'imgTopView',       label: 'عکس از بالا',        overlay: 'top' },
+  { key: 'imgFrontView',     label: 'نمای روبرو',        overlay: 'front',        hint: 'بیمار روبروی دوربین بایستد. دوربین را در ارتفاع زانو نگه دارید تا هر دو پا کاملاً در تصویر باشند. فاصله: ۵۰ سانتی‌متر.' },
+  { key: 'imgBackView',      label: 'نمای پشت',          overlay: 'back',         hint: 'بیمار پشت به دوربین بایستد. تمرکز روی پاشنه و قوس مچ پاست. دوربین در ارتفاع زانو.' },
+  { key: 'imgRightInnerSide',label: 'جانبی داخلی راست', overlay: 'right-inside', hint: 'دوربین را در سمت داخلی پای راست (کنار انگشت شست) قرار دهید. قوس کف پا در این زاویه مشخص می‌شود.' },
+  { key: 'imgLeftInnerSide', label: 'جانبی داخلی چپ',   overlay: 'left-inside',  hint: 'دوربین را در سمت داخلی پای چپ (کنار انگشت شست) قرار دهید. مشابه عکس قبلی ولی برای پای چپ.' },
+  { key: 'imgRightSole',     label: 'کف پای راست',       overlay: 'right-sole',   hint: 'پای راست را بالا بیاورید یا روی سطح شیشه‌ای قرار دهید. پا باید برهنه باشد و کل کف پا در کادر باشد.' },
+  { key: 'imgLeftSole',      label: 'کف پای چپ',         overlay: 'left-sole',    hint: 'مشابه عکس قبلی برای پای چپ. پا باید برهنه باشد. اگر سطح شیشه ندارید، بیمار روی صندلی بنشیند و پا را دراز کند.' },
+  { key: 'imgShoeInsole',    label: 'کفی کفش فعلی',      overlay: 'sole',         hint: 'کفی داخل کفش روزانه بیمار را بیرون بیاورید. هر دو کفی را کنار هم روی زمین روشن بگذارید و از بالا عکس بگیرید.' },
+  { key: 'imgTopView',       label: 'عکس اندازه‌گیری',   overlay: 'top',          hint: 'پای راست را روی یک برگ A4 سفید قرار دهید. دوربین را از بالا و کاملاً عمود نگه دارید. نکات مهم: ۱) سه گوشه کاغذ باید در کادر باشند. ۲) از نوک شست تا انتهای پاشنه کاملاً دیده شود. ۳) کاغذ مقیاس اندازه‌گیری دقیق پا است — بدون آن اندازه‌گیری ممکن نیست.' },
 ];
 
 // نگاشت کلید عکس به فیلد وضعیت در دیتابیس
@@ -1828,12 +1875,25 @@ watch(() => props.visible, async (newVal) => {
 .od-disabled { opacity: 0.65; pointer-events: none; }
 
 /* ── Patient section ─────────────────────────────────── */
-.od-self-toggle { margin-bottom: 1rem; }
+.od-self-toggle { margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
 .od-toggle-label {
   display: flex; align-items: center; gap: 10px;
   font-size: 0.9rem; font-weight: 600; color: #334155;
   cursor: pointer;
 }
+
+/* ── Field info icon ── */
+.od-field-info {
+  color: #94a3b8;
+  font-size: 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color .15s;
+}
+.od-field-info:hover { color: #6366f1; }
+.od-field-info.sm { font-size: 12px; }
+.od-label { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.od-measure-unit { display: flex; align-items: center; gap: 4px; }
 
 .od-fields-grid {
   display: grid;

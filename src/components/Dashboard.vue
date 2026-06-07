@@ -25,6 +25,10 @@
           <i class="pi pi-lock"></i>
           <span>تغییر رمز</span>
         </div>
+        <router-link v-if="!isExpert" to="/order-guide" class="db-nav-item db-nav-guide">
+          <i class="pi pi-question-circle"></i>
+          <span>راهنمای سفارش</span>
+        </router-link>
       </nav>
 
       <div class="db-sidebar-footer">
@@ -123,6 +127,19 @@
           <div class="db-stat-bg-icon"><i class="pi pi-list"></i></div>
         </div>
       </section>
+
+      <!-- راهنمای سفارش (فقط مشتری) -->
+      <div v-if="!isExpert" class="db-guide-banner">
+        <div class="db-guide-icon">📋</div>
+        <div class="db-guide-body">
+          <strong>اولین بار است سفارش می‌دهید؟</strong>
+          <p>راهنمای تصویری کامل نحوه پر کردن فرم و گرفتن عکس‌های صحیح را مطالعه کنید.</p>
+        </div>
+        <router-link to="/order-guide" class="db-guide-btn">
+          <i class="pi pi-arrow-left"></i>
+          مشاهده راهنما
+        </router-link>
+      </div>
 
       <!-- Orders panel -->
       <section class="db-panel">
@@ -611,6 +628,50 @@ onUnmounted(() => { if (pollTimer) clearInterval(pollTimer) })
 .db-nav-item:hover { background: #1e293b; color: #e2e8f0; }
 .db-nav-item.active { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; font-weight: 600; }
 .db-nav-item .pi { font-size: 1rem; }
+.db-nav-guide {
+  text-decoration: none;
+  color: #14b8a6;
+  border: 1px dashed rgba(20,184,166,.35);
+  margin-top: 4px;
+}
+.db-nav-guide:hover { background: rgba(20,184,166,.12); color: #2dd4bf; border-color: #14b8a6; }
+
+/* ── Guide banner ── */
+.db-guide-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: linear-gradient(135deg, rgba(99,102,241,.12), rgba(139,92,246,.08));
+  border: 1px solid rgba(99,102,241,.25);
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+}
+.db-guide-icon { font-size: 32px; flex-shrink: 0; }
+.db-guide-body { flex: 1; }
+.db-guide-body strong { display: block; font-size: 14px; font-weight: 700; color: #e2e8f0; margin-bottom: 3px; }
+.db-guide-body p { font-size: 12px; color: #94a3b8; margin: 0; line-height: 1.5; }
+.db-guide-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(99,102,241,.2);
+  border: 1px solid rgba(99,102,241,.4);
+  color: #a5b4fc;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all .2s;
+  flex-shrink: 0;
+}
+.db-guide-btn:hover { background: rgba(99,102,241,.35); color: #c7d2fe; }
+@media (max-width: 600px) {
+  .db-guide-banner { flex-wrap: wrap; }
+  .db-guide-btn { width: 100%; justify-content: center; }
+}
 
 .db-sidebar-footer {
   padding: 1rem;

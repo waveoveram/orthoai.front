@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>راهنمای تصویری ثبت سفارش کفی طبی | OrthoAI</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Vazirmatn', 'Tahoma', sans-serif;
+    background: #0f172a;
+    color: #f8fafc;
+    direction: rtl;
+  }
+
+  /* ══ Container ══ */
+  .infographic {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 20px;
+  }
+
+  /* ══ Header ══ */
+  .ig-header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .ig-logo {
+    width: 56px; height: 56px;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    margin: 0 auto 16px;
+  }
+  .ig-header h1 {
+    font-size: 30px;
+    font-weight: 800;
+    background: linear-gradient(90deg, #60a5fa, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+  .ig-header p {
+    color: #94a3b8;
+    font-size: 15px;
+  }
+
+  /* ══ Steps row ══ */
+  .steps-row {
+    display: flex;
+    gap: 0;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 56px;
+  }
+  .step-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 90px;
+  }
+  .sp-num {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 700;
+    border: 2px solid;
+  }
+  .step-pill .sp-label { font-size: 12px; color: #94a3b8; text-align: center; }
+  .step-arrow { font-size: 20px; color: #334155; margin: 0 4px; align-self: center; margin-top: -22px; }
+
+  .sp1 .sp-num { background: rgba(59,130,246,.15); border-color: #3b82f6; color: #60a5fa; }
+  .sp2 .sp-num { background: rgba(34,197,94,.15); border-color: #22c55e; color: #4ade80; }
+  .sp3 .sp-num { background: rgba(139,92,246,.15); border-color: #8b5cf6; color: #a78bfa; }
+  .sp4 .sp-num { background: rgba(20,184,166,.15); border-color: #14b8a6; color: #2dd4bf; }
+  .sp5 .sp-num { background: rgba(249,115,22,.15); border-color: #f97316; color: #fb923c; }
+  .sp6 .sp-num { background: rgba(99,102,241,.15); border-color: #6366f1; color: #818cf8; }
+
+  /* ══ Section title ══ */
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #1e293b;
+  }
+  .section-title .st-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  /* ══ Photo grid ══ */
+  .photos-section { margin-bottom: 48px; }
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .photo-card {
+    background: #1e293b;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid #334155;
+    transition: transform .2s;
+  }
+  .photo-card:hover { transform: translateY(-3px); border-color: #475569; }
+  .pc-visual {
+    height: 110px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    position: relative;
+  }
+  .pc-num-badge {
+    position: absolute;
+    top: 8px; right: 8px;
+    width: 22px; height: 22px;
+    background: rgba(0,0,0,.5);
+    border-radius: 50%;
+    font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .pc-emoji { font-size: 36px; }
+  .pc-angle {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 100px;
+    background: rgba(0,0,0,.3);
+    color: rgba(255,255,255,.7);
+  }
+  .pc-body { padding: 10px; }
+  .pc-name { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+  .pc-hint { font-size: 10px; color: #94a3b8; line-height: 1.5; }
+
+  /* ── Color accents for each photo ── */
+  .photo-card:nth-child(1) .pc-visual { background: linear-gradient(135deg, #1d4ed8, #312e81); }
+  .photo-card:nth-child(2) .pc-visual { background: linear-gradient(135deg, #166534, #14532d); }
+  .photo-card:nth-child(3) .pc-visual { background: linear-gradient(135deg, #9d174d, #831843); }
+  .photo-card:nth-child(4) .pc-visual { background: linear-gradient(135deg, #854d0e, #713f12); }
+  .photo-card:nth-child(5) .pc-visual { background: linear-gradient(135deg, #5b21b6, #4c1d95); }
+  .photo-card:nth-child(6) .pc-visual { background: linear-gradient(135deg, #9d174d, #7f1d1d); }
+  .photo-card:nth-child(7) .pc-visual { background: linear-gradient(135deg, #065f46, #064e3b); }
+  .photo-card:nth-child(8) .pc-visual { background: linear-gradient(135deg, #991b1b, #7f1d1d); }
+
+  /* ══ Camera tips ══ */
+  .tips-section { margin-bottom: 48px; }
+  .tips-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .tip-card {
+    background: #1e293b;
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    border: 1px solid #334155;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .tip-card.do   { border-right: 3px solid #22c55e; }
+  .tip-card.dont { border-right: 3px solid #ef4444; }
+  .tip-icon-txt { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+  .tip-card strong { display: block; font-size: 13px; margin-bottom: 2px; }
+  .tip-card span { color: #94a3b8; font-size: 12px; }
+
+  /* ══ Flow ══ */
+  .flow-section { margin-bottom: 48px; }
+  .flow-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .flow-node {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 14px 16px;
+    text-align: center;
+    min-width: 120px;
+    flex: 1;
+    max-width: 145px;
+  }
+  .fn-icon { font-size: 28px; margin-bottom: 6px; }
+  .fn-label { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+  .fn-sub { font-size: 10px; color: #64748b; line-height: 1.5; }
+  .flow-chevron { font-size: 20px; color: #334155; flex-shrink: 0; }
+
+  /* ══ CTA banner ══ */
+  .cta-banner {
+    background: linear-gradient(135deg, #1d4ed8, #7c3aed);
+    border-radius: 20px;
+    padding: 36px 28px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+  .cta-banner::before {
+    content: '';
+    position: absolute;
+    top: -40px; left: -40px;
+    width: 200px; height: 200px;
+    background: rgba(255,255,255,.05);
+    border-radius: 50%;
+  }
+  .cta-banner::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; right: -60px;
+    width: 260px; height: 260px;
+    background: rgba(255,255,255,.04);
+    border-radius: 50%;
+  }
+  .cta-banner h2 { font-size: 22px; font-weight: 800; margin-bottom: 8px; }
+  .cta-banner p { color: rgba(255,255,255,.8); font-size: 14px; margin-bottom: 20px; }
+  .cta-url {
+    display: inline-block;
+    background: rgba(255,255,255,.15);
+    border: 1px solid rgba(255,255,255,.3);
+    border-radius: 100px;
+    padding: 8px 24px;
+    font-size: 14px;
+    font-family: monospace;
+    letter-spacing: .5px;
+    backdrop-filter: blur(4px);
+  }
+
+  /* ══ Footer ══ */
+  .ig-footer {
+    text-align: center;
+    color: #475569;
+    font-size: 12px;
+    padding-top: 20px;
+    border-top: 1px solid #1e293b;
+  }
+
+  /* ══ Print / export styles ══ */
+  @media print {
+    body { background: #fff; color: #0f172a; }
+    .photo-card, .tip-card, .flow-node { border: 1px solid #e2e8f0; }
+    .photo-card .pc-visual { background: #f1f5f9 !important; }
+    .cta-banner { background: #1d4ed8; }
+  }
+
+  /* ══ Responsive ══ */
+  @media (max-width: 640px) {
+    .photo-grid { grid-template-columns: repeat(2, 1fr); }
+    .tips-grid  { grid-template-columns: 1fr; }
+    .flow-chevron { display: none; }
+    .flow-node { max-width: none; }
+  }
+</style>
+</head>
+<body>
+<div class="infographic">
+
+  <!-- Header -->
+  <div class="ig-header">
+    <div class="ig-logo">🦶</div>
+    <h1>راهنمای ثبت سفارش کفی طبی سفارشی</h1>
+    <p>سیستم هوش مصنوعی OrthoAI — مراحل کامل از ابتدا تا تحویل</p>
+  </div>
+
+  <!-- Steps summary -->
+  <div class="steps-row">
+    <div class="step-pill sp1">
+      <div class="sp-num">۱</div>
+      <span class="sp-label">ورود<br/>به سایت</span>
+    </div>
+    <span class="step-arrow">←</span>
+    <div class="step-pill sp2">
+      <div class="sp-num">۲</div>
+      <span class="sp-label">مشخصات<br/>بیمار</span>
+    </div>
+    <span class="step-arrow">←</span>
+    <div class="step-pill sp3">
+      <div class="sp-num">۳</div>
+      <span class="sp-label">۸ عکس<br/>ارزیابی</span>
+    </div>
+    <span class="step-arrow">←</span>
+    <div class="step-pill sp4">
+      <div class="sp-num">۴</div>
+      <span class="sp-label">مستندات<br/>تکمیلی</span>
+    </div>
+    <span class="step-arrow">←</span>
+    <div class="step-pill sp5">
+      <div class="sp-num">۵</div>
+      <span class="sp-label">آدرس<br/>تحویل</span>
+    </div>
+    <span class="step-arrow">←</span>
+    <div class="step-pill sp6">
+      <div class="sp-num">۶</div>
+      <span class="sp-label">ثبت<br/>نهایی</span>
+    </div>
+  </div>
+
+  <!-- Photo guide -->
+  <div class="photos-section">
+    <div class="section-title">
+      <div class="st-icon" style="background:#312e81">📷</div>
+      <span>راهنمای عکاسی — ۸ موقعیت الزامی</span>
+    </div>
+    <div class="photo-grid">
+
+      <div class="photo-card">
+        <div class="pc-visual">
+          <span class="pc-num-badge">۱</span>
+          <span class="pc-emoji">🦵</span>
+          <span class="pc-angle">از جلو</span>
+        </div>
+        <div class="pc-body">
+          <div class="pc-name">نمای روبرو</div>
+          <div class="pc-hint">هر دو پا در تصویر، دوربین در ارتفاع زانو</div>
+        </div>
+      </div>
+
+      <div class="photo-card">
+        <div class="pc-visual">
+          <span class="pc-num-badge">۲</span>
+          <span class="pc-emoji">🔄</span>
+          <span class="pc-angle">از پشت</span>
+        </div>
+        <div class="pc-body">
+          <div class="pc-name">نمای پشت</div>
+          <div class="pc-hint">پشت به دوربین، تمرکز روی پاشنه</div>
+        </div>
+      </div>
+
+      <div class="photo-card">
+        <div class="pc-visual">
+          <span class="pc-num-badge">۳</span>
+          <span class="pc-emoji">👣</span>
+          <span class="pc-angle">داخل راست</span>
+        </div>
+        <div class="pc-body">
+          <div class="pc-name">جانبی داخلی راست</div>
+          <div class="pc-hint">سمت انگشت شست پای راست</div>
+        </div>
+      </div>
+
+      <div class="photo-card">
+        <div class="pc-visual">
+          <span class="pc-num-badge">۴</span>
+          <span class="pc-emoji">👣</span>
+          <span class="pc-angle">داخل چپ</span>
+        </div>
+        <div class="pc-body">
+          <div class="pc-name">جانبی داخلی چپ</div>
+          <div class="pc-hint">سمت انگشت شست پای چپ</div>
+        </div>
+      </div>
+
+      <div class="photo-card">
+        <div class="pc-visual">
+          <span class="pc-num-badge">۵</span>
+          <span class="pc-emoji">🦶</span>
+          <span class="pc-angle">از زیر</span>
+        </div>
+        <div class="pc-body">
+          <div class="pc-name">کف پای راست</div>
+          <div class="pc-hint">پا برهنه، دوربین از زیر پا</div>
+        </div>
+      </div>
+
+      <div class="photo-card">
+        <div class="pc-visual">
+          <span class="pc-num-badge">۶</span>
+          <span class="pc-emoji">🦶</span>
+          <span class="pc-angle">از زیر</span>
+        </div>
+        <div class="pc-body">
+          <div class="pc-name">کف پای چپ</div>
+          <div class="pc-hint">پا برهنه، دوربین از زیر پا</div>
+        </div>
+      </div>
+
+      <div class="photo-card">
+        <div class="pc-visual">
+          <span class="pc-num-badge">۷</span>
+          <span class="pc-emoji">👟</span>
+          <span class="pc-angle">از بالا</span>
+        </div>
+        <div class="pc-body">
+          <div class="pc-name">کفی کفش فعلی</div>
+          <div class="pc-hint">هر دو کفی بیرون از کفش، روی زمین روشن</div>
+        </div>
+      </div>
+
+      <div class="photo-card">
+        <div class="pc-visual">
+          <span class="pc-num-badge">۸</span>
+          <span class="pc-emoji">📐</span>
+          <span class="pc-angle">از بالا — A4</span>
+        </div>
+        <div class="pc-body">
+          <div class="pc-name">عکس اندازه‌گیری</div>
+          <div class="pc-hint">پای راست روی کاغذ A4 · ۳ گوشه کاغذ در کادر · کل پا از شست تا پاشنه</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Tips -->
+  <div class="tips-section">
+    <div class="section-title">
+      <div class="st-icon" style="background:#14532d">💡</div>
+      <span>نکات مهم عکاسی</span>
+    </div>
+    <div class="tips-grid">
+      <div class="tip-card do">
+        <span class="tip-icon-txt">✅</span>
+        <div><strong>نور کافی داشته باشید</strong><span>در فضای روشن یا زیر نور طبیعی عکس بگیرید</span></div>
+      </div>
+      <div class="tip-card do">
+        <span class="tip-icon-txt">✅</span>
+        <div><strong>راهنمای موقعیت را رعایت کنید</strong><span>الگوی شفاف نمایش داده شده روی صفحه را دنبال کنید</span></div>
+      </div>
+      <div class="tip-card do">
+        <span class="tip-icon-txt">✅</span>
+        <div><strong>فاصله ۳۰–۵۰ سانتی‌متر</strong><span>پا باید کل کادر را پر کند</span></div>
+      </div>
+      <div class="tip-card do">
+        <span class="tip-icon-txt">✅</span>
+        <div><strong>پیش‌نویس ذخیره کنید</strong><span>اگر همه عکس‌ها آماده نیستند، سفارش را ذخیره کنید و بعداً تکمیل کنید</span></div>
+      </div>
+      <div class="tip-card dont">
+        <span class="tip-icon-txt">❌</span>
+        <div><strong>از جوراب عکس نگیرید</strong><span>برای عکس‌های کف پا پا باید برهنه باشد</span></div>
+      </div>
+      <div class="tip-card dont">
+        <span class="tip-icon-txt">❌</span>
+        <div><strong>عکس تاریک یا تار ممنوع</strong><span>این عکس‌ها توسط کارشناس رد می‌شوند</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Workflow -->
+  <div class="flow-section">
+    <div class="section-title">
+      <div class="st-icon" style="background:#3b0764">🔄</div>
+      <span>مسیر سفارش از ثبت تا تحویل</span>
+    </div>
+    <div class="flow-row">
+      <div class="flow-node">
+        <div class="fn-icon">💾</div>
+        <div class="fn-label">پیش‌نویس</div>
+        <div class="fn-sub">ذخیره موقت</div>
+      </div>
+      <span class="flow-chevron">←</span>
+      <div class="flow-node">
+        <div class="fn-icon">📤</div>
+        <div class="fn-label">ثبت سفارش</div>
+        <div class="fn-sub">ارسال به کارشناس</div>
+      </div>
+      <span class="flow-chevron">←</span>
+      <div class="flow-node">
+        <div class="fn-icon">🔍</div>
+        <div class="fn-label">کارشناسی</div>
+        <div class="fn-sub">بررسی ۸ عکس</div>
+      </div>
+      <span class="flow-chevron">←</span>
+      <div class="flow-node">
+        <div class="fn-icon">🏭</div>
+        <div class="fn-label">ساخت کارگاه</div>
+        <div class="fn-sub">تولید کفی</div>
+      </div>
+      <span class="flow-chevron">←</span>
+      <div class="flow-node">
+        <div class="fn-icon">📦</div>
+        <div class="fn-label">ارسال</div>
+        <div class="fn-sub">تحویل به شما</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta-banner">
+    <h2>🎯 آماده ثبت سفارش هستید؟</h2>
+    <p>فرایند ثبت سفارش حدود ۱۰ دقیقه طول می‌کشد — همین الان شروع کنید</p>
+    <span class="cta-url">orthoai.com/order-guide</span>
+  </div>
+
+  <!-- Footer -->
+  <div class="ig-footer">
+    <p>OrthoAI — سیستم هوشمند کفی طبی سفارشی | این راهنما قابل چاپ است</p>
+  </div>
+
+</div>
+</body>
+</html>

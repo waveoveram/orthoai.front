@@ -6,6 +6,7 @@ import ServiceDetailPage from '@/pages/ServiceDetailPage.vue'
 import AboutPage         from '@/pages/AboutPage.vue'
 import FaqPage           from '@/pages/FaqPage.vue'
 import PrivacyPage       from '@/pages/PrivacyPage.vue'
+import OrderGuidePage    from '@/pages/OrderGuidePage.vue'
 import LoginRegister     from '@/components/LoginRegister.vue'
 import OrderManagement   from '@/components/OrderManagement.vue'
 import Dashboard         from '@/components/Dashboard.vue'
@@ -41,6 +42,7 @@ const routes = [
       { path: 'about',         component: AboutPage,         meta: { title: 'درباره ما | ارتوز®'          } },
       { path: 'faq',           component: FaqPage,           meta: { title: 'سوالات متداول | ارتوز®'     } },
       { path: 'privacy',       component: PrivacyPage,       meta: { title: 'حریم خصوصی | ارتوز®'        } },
+      { path: 'order-guide',   component: OrderGuidePage,    meta: { title: 'راهنمای سفارش | ارتوز®'      } },
     ],
   },
 
